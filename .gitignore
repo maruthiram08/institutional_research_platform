@@ -33,22 +33,16 @@ ENV/
 .env.test
 .env.production
 
-# IDE
+# IDE (keep it simple - just the common ones)
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
 
-# macOS
+# System files (minimal set)
 .DS_Store
-.AppleDouble
-.LSOverride
-
-# Windows
 Thumbs.db
-ehthumbs.db
-Desktop.ini
 
 # Database
 *.db
@@ -60,10 +54,11 @@ Desktop.ini
 logs/
 log/
 
-# Uploads
+# Application specific
 uploads/
 temp/
 tmp/
+cache/
 
 # Coverage reports
 htmlcov/
@@ -80,30 +75,21 @@ coverage.xml
 # pyenv
 .python-version
 
-# celery
- celerybeat-schedule
-
-# Environments
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
+# Celery
+celerybeat-schedule
+celerybeat.pid
 
 # mypy
 .mypy_cache/
 .dmypy.json
 dmypy.json
 
-# Pyre type checker
-.pyre/
-
-# Security keys and certificates
+# Security (important for web apps)
 *.pem
 *.key
 *.crt
 *.csr
+secrets/
 
 # Backup files
 *.bak
@@ -113,4 +99,3 @@ dmypy.json
 # Temporary files
 *.tmp
 *.temp
-*~
