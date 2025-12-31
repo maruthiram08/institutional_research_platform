@@ -5,6 +5,7 @@ from dotenv import load_dotenv
 from typing import List
 from src.database_manager import get_db, init_db, db_manager
 from src.version_compat import check_python_version, get_ai_features_status, create_fallback_pipeline
+from sqlalchemy.orm import Session
 
 # Load environment variables
 load_dotenv()
