@@ -4,6 +4,7 @@ import os
 from dotenv import load_dotenv
 from typing import List
 from src.database_manager import get_db, init_db, db_manager
+from src.version_compat import check_python_version, get_ai_features_status, create_fallback_pipeline
 
 # Load environment variables
 load_dotenv()
@@ -36,18 +37,38 @@ async def health_check():
 async def startup_event():
     """Initialize database on startup"""
     init_db()
+    
+    # Check Python version and AI capabilities
+    python_status = check_python_version()
+    ai_status = get_ai_features_status()
+    
+    print(f"🐍 Python Version: {ai_status['python_version']}")
+    print(f"📊 AI Features: {ai_status['docetl_status']}")
+    
+    if not ai_status['docetl_available']:
+        print("⚠️  Running in compatibility mode - some AI features will use fallback implementations")
+        print("💡 Upgrade to Python 3.11+ for full AI capabilities")
 
 @app.get("/api/v1/status")
 async def api_status():
-    """Get system status with database information"""
+    """Get system status with database and Python version information"""
     try:
         # Get database info
         db_info = db_manager.get_database_info()
         db_status = db_manager.test_connection()
         
+        # Get Python version info
+        ai_status = get_ai_features_status()
+        
         return {
             "api_version": "v1",
             "status": "operational",
+            "python": {
+                "version": ai_status["python_version"],
+                "docetl_available": ai_status["docetl_available"],
+                "full_ai_support": ai_status["full_ai_support"],
+                "basic_ai_support": ai_status["basic_ai_support"]
+            },
             "database": {
                 "connected": db_status,
                 "type": db_info.get("type", "unknown"),
@@ -56,8 +77,9 @@ async def api_status():
             },
             "features": {
                 "document_processing": False,  # Will be enabled in Sprint 3
-                "ai_extraction": False,        # Will be enabled in Sprint 3
-                "postgresql_migration": db_info.get("type") == "postgresql"
+                "ai_extraction": ai_status["docetl_available"],
+                "postgresql_migration": db_info.get("type") == "postgresql",
+                "compatibility_mode": not ai_status["full_ai_support"]
             }
         }
     except Exception as e:
@@ -65,6 +87,9 @@ async def api_status():
             "api_version": "v1",
             "status": "error",
             "error": str(e),
+            "python": {
+                "version": "unknown"
+            },
             "database": {
                 "connected": False,
                 "type": "unknown"
@@ -80,6 +105,28 @@ async def create_document(document: dict, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(db_document)
     return {"id": db_document.id, "message": "Document created successfully"}
+
+@app.get("/api/v1/version")
+async def version_info():
+    """Get Python version and compatibility information"""
+    from src.version_compat import get_ai_features_status, get_recommendations
+    
+    ai_status = get_ai_features_status()
+    recommendations = get_recommendations()
+    
+    return {
+        "python_version": ai_status["python_version"],
+        "compatibility_status": recommendations["status"],
+        "recommendation": recommendations["recommendation"],
+        "ai_features": {
+            "docetl_available": ai_status["docetl_available"],
+            "docetl_status": ai_status["docetl_status"],
+            "full_ai_support": ai_status["full_ai_support"],
+            "basic_ai_support": ai_status["basic_ai_support"]
+        },
+        "upgrade_needed": not ai_status["full_ai_support"],
+        "features_available": recommendations["features"]
+    }
 
 @app.get("/api/v1/documents")
 async def list_documents(db: Session = Depends(get_db)):
