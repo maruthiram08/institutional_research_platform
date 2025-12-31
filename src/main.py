@@ -3,8 +3,7 @@ from pydantic import BaseModel
 import os
 from dotenv import load_dotenv
 from typing import List
-from src.database import get_db, init_db, Document, ResearchData
-from sqlalchemy.orm import Session
+from src.database_manager import get_db, init_db, db_manager
 
 # Load environment variables
 load_dotenv()
@@ -39,25 +38,38 @@ async def startup_event():
     init_db()
 
 @app.get("/api/v1/status")
-async def api_status(db: Session = Depends(get_db)):
+async def api_status():
+    """Get system status with database information"""
     try:
-        # Test database connection
-        from sqlalchemy import text
-        db.execute(text("SELECT 1"))
-        db_status = True
-    except Exception as e:
-        print(f"Database error: {e}")
-        db_status = False
-    
-    return {
-        "api_version": "v1",
-        "status": "operational",
-        "features": {
-            "document_processing": False,  # Will be enabled in Sprint 3
-            "ai_extraction": False,        # Will be enabled in Sprint 3
-            "database": db_status          # Now enabled!
+        # Get database info
+        db_info = db_manager.get_database_info()
+        db_status = db_manager.test_connection()
+        
+        return {
+            "api_version": "v1",
+            "status": "operational",
+            "database": {
+                "connected": db_status,
+                "type": db_info.get("type", "unknown"),
+                "version": db_info.get("version", "unknown"),
+                "details": db_info
+            },
+            "features": {
+                "document_processing": False,  # Will be enabled in Sprint 3
+                "ai_extraction": False,        # Will be enabled in Sprint 3
+                "postgresql_migration": db_info.get("type") == "postgresql"
+            }
         }
-    }
+    except Exception as e:
+        return {
+            "api_version": "v1",
+            "status": "error",
+            "error": str(e),
+            "database": {
+                "connected": False,
+                "type": "unknown"
+            }
+        }
 
 # Document endpoints (basic CRUD for Sprint 2)
 @app.post("/api/v1/documents")

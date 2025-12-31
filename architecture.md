@@ -1,30 +1,32 @@
 # 🏗️ System Architecture
 
-## **✅ Current Architecture (Sprint 1)**
+## **✅ Current Architecture (Sprint 2 In Progress)**
 
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   FastAPI       │◄──►│   SQLite        │    │   API Docs      │
-│   (Python 3.9)  │    │   Database      │    │   (Swagger)     │
+│   FastAPI       │◄──►│   PostgreSQL    │    │   API Docs      │
+│   (Python 3.11) │    │   Database      │    │   (Swagger)     │
 └─────────────────┘    └─────────────────┘    └─────────────────┘
+                              │
+                              ▼
+                       ┌─────────────────┐
+                       │   Redis         │
+                       │   Cache         │
+                       └─────────────────┘
 ```
 
-## **✅ Working Components**
-- **FastAPI Server**: Running on port 8000
-- **SQLite Database**: Document storage working
-- **SQLAlchemy ORM**: Database operations
-- **API Endpoints**: Full CRUD operations
-- **Health Monitoring**: Status and health checks
+## **🔄 Sprint 2 Setup**
+- **PostgreSQL 16**: Production database (migrating from SQLite)
+- **Redis**: Caching layer
+- **Docker Compose**: Container orchestration
+- **Advanced Schema**: Institutional-grade database design
 
-## **✅ API Endpoints**
-```
-GET  /                    - API info
-GET  /health              - Health check  
-GET  /api/v1/status       - System status with DB connection
-GET  /api/v1/documents    - List documents
-POST /api/v1/documents    - Create document
-GET  /api/v1/docs         - Interactive documentation
-```
+## **✅ PostgreSQL Schema**
+- **research.documents**: Document metadata and content
+- **research.research_data**: Extracted research information
+- **research.comparison_metrics**: Peer comparison data
+- **research.processing_logs**: Audit trail and processing history
+- **Full-text search**: PostgreSQL text search capabilities
 
 ## **🔄 Next Architecture (Sprint 2)**
 ```
