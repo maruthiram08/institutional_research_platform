@@ -1,74 +1,54 @@
 # 🚀 Setup Guide
 
-## **Quick Start**
+## **✅ Sprint 1 Complete - Ready to Run!**
 
-### 1. Install Python 3.11+
+## **Quick Start (30 seconds)**
 ```bash
-# macOS
-brew install python@3.11
-
-# Ubuntu
-sudo apt update && sudo apt install python3.11 python3.11-venv
-```
-
-### 2. Install PostgreSQL
-```bash
-# macOS
-brew install postgresql@15
-brew services start postgresql@15
-
-# Ubuntu
-sudo apt install postgresql-15
-sudo systemctl start postgresql
-```
-
-### 3. Set Up Database
-```bash
-sudo -u postgres psql
-CREATE DATABASE institutional_research;
-CREATE USER research_user WITH PASSWORD 'your_password';
-GRANT ALL PRIVILEGES ON DATABASE institutional_research TO research_user;
-\q
-```
-
-### 4. Get OpenAI API Key
-1. Go to https://platform.openai.com/
-2. Create API key with billing enabled
-3. Copy the key for step 6
-
-### 5. Set Up Project
-```bash
-# Clone your repository
 git clone https://github.com/YOUR_USERNAME/institutional-research-platform.git
 cd institutional-research-platform
-
-# Create virtual environment
-python3.11 -m venv venv
-source venv/bin/activate  # macOS/Linux
-# or venv\Scripts\activate  # Windows
-
-# Install dependencies
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
+uvicorn src.main:app --reload
+# Open http://localhost:8000/docs
 ```
 
-### 6. Configure Environment
-```bash
-cp .env.example .env
-# Edit .env with your database and OpenAI credentials
-```
+## **✅ What's Working Now**
+- FastAPI server with full API
+- SQLite database (no setup needed)
+- Interactive API documentation
+- Document CRUD operations
+- Health monitoring endpoints
 
-### 7. Test Installation
+## **API Endpoints**
+- `GET /` - API info
+- `GET /health` - Health check
+- `GET /api/v1/status` - System status
+- `GET /api/v1/docs` - Interactive docs
+- `POST /api/v1/documents` - Create document
+- `GET /api/v1/documents` - List documents
+
+## **Test It**
 ```bash
-python -c "import fastapi, docetl, openai; print('✅ Setup complete')"
+# Check API is running
+curl http://localhost:8000/health
+
+# Create a test document
+curl -X POST http://localhost:8000/api/v1/documents \
+  -H "Content-Type: application/json" \
+  -d '{"filename": "test.pdf", "content": "Test content", "file_type": "pdf"}'
+
+# List documents
+curl http://localhost:8000/api/v1/documents
 ```
 
 ## **Next Steps**
-- Run database migrations
-- Start development server
-- Test document upload
-- Begin Sprint 1 development
+- **Sprint 2**: Upgrade to PostgreSQL + Python 3.11
+- **Sprint 3**: Add DocETL document processing
+- **Sprint 4**: AI extraction and analysis
 
-## **Troubleshooting**
-- **PostgreSQL won't start**: Check if port 5432 is available
-- **OpenAI error**: Verify API key and billing setup
-- **Import errors**: Ensure virtual environment is activated
+## **Current Stack**
+- Python 3.9 (upgrading to 3.11 in Sprint 2)
+- FastAPI + Uvicorn
+- SQLite database
+- SQLAlchemy ORM
