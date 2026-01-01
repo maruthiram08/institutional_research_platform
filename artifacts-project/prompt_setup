@@ -1,0 +1,9 @@
+as you build along, you need to maintain follwing documents
+
+1.versionhistory.md
+2.progress.md (after every milestone is acheived, write a brief walkthrough notes)
+3. architechture.md (update after every architechture change)
+4. backlog.md (if any items from current sprint is parked for later be it a product feature or tech-debt it should be updated here)
+5.setup.md (a document for anyone who use this repo to setup the requirements, packages that need to be installed, commands to run etc.. so that they can run this without any doubt or hassle )
+
+6. agent-instructions (this is the document that will be used ai agent to update all the above documents)

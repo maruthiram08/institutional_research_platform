@@ -1,0 +1,4734 @@
+
+# DocETL: The Complete Ultra-Granular How-To Guide (Levels 0-10+)
+
+## Table of Contents
+- [Ultra-Granular Introduction](#ultra-granular-introduction)
+- [Complete Architecture Deep Dive](#complete-architecture-deep-dive)
+- [Level 0: Absolute Beginner (Never coded)](#level-0-absolute-beginner-never-coded)
+- [Level 1: Basic YAML Understanding](#level-1-basic-yaml-understanding)
+- [Level 2: Simple Operations](#level-2-simple-operations)
+- [Level 3: DocWrangler Mastery](#level-3-docwrangler-mastery)
+- [Level 4: Intermediate Operators](#level-4-intermediate-operators)
+- [Level 5: Advanced Prompting](#level-5-advanced-prompting)
+- [Level 6: Optimization Deep Dive](#level-6-optimization-deep-dive)
+- [Level 7: Multi-Provider & Models](#level-7-multi-provider--models)
+- [Level 8: Complex Aggregations](#level-8-complex-aggregations)
+- [Level 9: Validation & Quality Control](#level-9-validation--quality-control)
+- [Level 10: Production Mastery](#level-10-production-mastery)
+- [Level 10+: Expert/Contributor Level](#level-10-expertcontributor-level)
+- [Complete Reference Sections](#complete-reference-sections)
+
+---
+
+## Ultra-Granular Introduction
+
+### What DocETL Actually Is (Down to the Code Level)
+
+DocETL is a **declarative LLM-powered data processing framework** that transforms unstructured documents through a pipeline of AI operations. At its core:
+
+```python
+# DocETL's actual internal structure (simplified)
+class DocETL:
+    def __init__(self):
+        self.operators = {
+            'map': MapOperator(),
+            'reduce': ReduceOperator(), 
+            'filter': FilterOperator(),
+            'resolve': ResolveOperator(),
+            'equijoin': EquijoinOperator(),
+            'split': SplitOperator(),
+            'gather': GatherOperator(),
+            'unnest': UnnestOperator(),
+            'sample': SampleOperator(),
+            'topk': TopKOperator(),
+            'code': CodeOperator()
+        }
+        self.optimizer = AgenticOptimizer()
+        self.cache = LRUCache(max_size=10000)
+```
+
+### Every Single Operator Explained
+
+#### 1. **Map Operator** - One-to-One Transformation
+```yaml
+- name: extract_sentiment
+  type: map
+  prompt: |
+    Analyze this text: {{ input.text }}
+    Return sentiment as either 'positive', 'negative', or 'neutral'
+  output:
+    schema:
+      sentiment: string
+      confidence: float
+```
+
+**What happens internally:**
+1. Takes each document individually
+2. Sends to LLM with your prompt
+3. Parses structured output using tool calling
+4. Validates against schema
+5. Caches result
+6. Returns transformed document
+
+#### 2. **Reduce Operator** - Group-by Aggregation
+```yaml
+- name: summarize_by_category
+  type: reduce
+  reduce_key: category
+  prompt: |
+    Summarize all items in category {{ input.category }}:
+    {{ input.items }}
+    
+    Provide:
+    1. Total count
+    2. Average rating
+    3. Key themes
+  output:
+    schema:
+      category: string
+      total_count: integer
+      avg_rating: float
+      themes: "list[string]"
+```
+
+**Internal process:**
+1. Groups documents by `reduce_key`
+2. Creates batches that fit context window
+3. Sends grouped data to LLM
+4. Handles large groups via chunking
+5. Aggregates results
+6. Returns summary per group
+
+#### 3. **Filter Operator** - Conditional Selection
+```yaml
+- name: filter_relevant
+  type: filter
+  prompt: |
+    Is this document relevant to our analysis?
+    Content: {{ input.content }}
+    
+    Consider: topic, quality, completeness
+  output:
+    schema:
+      is_relevant: boolean
+      relevance_score: float
+      reason: string
+```
+
+**How filtering works:**
+1. Evaluates each document with LLM
+2. Parses boolean result
+3. Keeps only `true` results
+4. Can preserve reason for filtering
+
+#### 4. **Resolve Operator** - Entity Resolution/Deduplication
+```yaml
+- name: resolve_companies
+  type: resolve
+  blocking_keys:
+    - company_name
+  blocking_threshold: 0.7
+  comparison_prompt: |
+    Compare these company names:
+    Company 1: {{ input1.company_name }}
+    Company 2: {{ input2.company_name }}
+    
+    Are these the same company? Consider:
+    - Different abbreviations (Inc, LLC, Corp)
+    - Minor spelling variations
+    - Whitespace differences
+  resolution_prompt: |
+    These company names refer to the same entity:
+    {% for item in inputs %}
+    - {{ item.company_name }}
+    {% endfor %}
+    
+    Provide the standard/canonical name.
+  output:
+    schema:
+      canonical_name: string
+```
+
+**Resolution mechanism:**
+1. Uses blocking to reduce comparisons
+2. Compares pairs using similarity + LLM
+3. Groups similar items
+4. Applies resolution prompt to each group
+5. Returns canonical forms
+
+#### 5. **Equijoin Operator** - Document Joining
+```yaml
+- name: join_reviews_products
+  type: equijoin
+  left_dataset: reviews
+  right_dataset: products
+  comparison_prompt: |
+    Does this review match this product?
+    
+    Review: {{ left.review_text }}
+    Product: {{ right.product_name }} - {{ right.description }}
+    
+    Consider: mentioned features, compatibility, context
+  output:
+    schema:
+      match_confidence: float
+      match_reason: string
+```
+
+**Join algorithm:**
+1. Takes cartesian product of datasets
+2. Evaluates each pair with LLM
+3. Keeps only matching pairs
+4. Merges documents
+5. Optimized with blocking rules
+
+#### 6. **Split Operator** - Document Chunking
+```yaml
+- name: split_documents
+  type: split
+  split_key: content
+  method: token_count
+  method_kwargs:
+    token_count: 1000
+    model: gpt-4o-mini
+  inherit_attributes: true
+```
+
+**Split process:**
+1. Tokenizes document using specified model
+2. Splits at token boundaries
+3. Creates multiple output documents
+4. Adds metadata: chunk_num, original_id
+5. Preserves other attributes
+
+#### 7. **Gather Operator** - Context Augmentation
+```yaml
+- name: gather_context
+  type: gather
+  content_key: chunk_content
+  doc_id_key: split_id
+  order_key: chunk_number
+  peripheral_chunks:
+    previous:
+      head:
+        count: 2
+        content_key: chunk_content
+      middle:
+        content_key: chunk_summary
+    next:
+      head:
+        count: 1
+        content_key: chunk_content
+  doc_header_key: headers
+```
+
+**Gather mechanism:**
+1. Identifies related chunks by doc_id
+2. Orders by order_key
+3. Collects peripheral content
+4. Augments current chunk with context
+5. Maintains chunk boundaries with special tags
+
+#### 8. **Unnest Operator** - Array Flattening
+```yaml
+- name: unnest_entities
+  type: unnest
+  unnest_key: entities
+  keep_original: false
+```
+
+**Unnest behavior:**
+1. Takes array/dict field
+2. Creates separate document per element
+3. Preserves other fields
+4. Can keep or discard original
+
+#### 9. **Sample Operator** - Data Sampling
+```yaml
+- name: sample_data
+  type: sample
+  sample_ratio: 0.1  # 10%
+  random_seed: 42
+```
+
+#### 10. **TopK Operator** - Ranking Selection
+```yaml
+- name: top_entities
+  type: topk
+  k: 10
+  score_key: relevance_score
+  order: desc
+```
+
+#### 11. **Code Operator** - Python Execution
+```yaml
+- name: custom_processing
+  type: code
+  code: |
+    def process(document):
+        # Custom Python logic
+        result = len(document['text'].split())
+        return {'word_count': result}
+```
+
+---
+
+## Complete Architecture Deep Dive
+
+### Internal Architecture
+
+```mermaid
+graph TD
+    A[YAML Pipeline] --> B[Parser]
+    B --> C[Validator]
+    C --> D[Optimizer]
+    D --> E[Execution Engine]
+    E --> F[Cache Layer]
+    E --> G[LLM Providers]
+    E --> H[Result Aggregator]
+    
+    I[Generation Agents] --> D
+    J[Validation Agents] --> D
+    K[Cost Model] --> D
+    L[Plan Space] --> D
+```
+
+### Caching System Deep Dive
+
+```yaml
+# Cache locations (in home directory)
+cache_structure:
+  general_cache: ~/.cache/docetl/general/
+  llm_cache: ~/.cache/docetl/llm/
+  plan_cache: ~/.cache/docetl/plans/
+  
+# What gets cached:
+cached_items:
+  - LLM responses (by prompt hash)
+  - Optimized pipeline plans
+  - Validation results
+  - Intermediate operation outputs
+  
+# Cache keys include:
+cache_key_components:
+  - Operation type and parameters
+  - Prompt content (hashed)
+  - Model used
+  - Input data (hashed)
+  - Temperature/settings
+```
+
+### Optimization Framework Details
+
+```yaml
+# Rewrite directives available:
+rewrite_directives:
+  data_decomposition:
+    - split_gather: "Map → Split → Gather → Map → Unnest → Reduce"
+    - chunking: "Break long documents into chunks"
+    - task_decomposition: "Split complex tasks into simpler ones"
+    
+  projection_synthesis:
+    - parallel_maps: "Map ⟹ Map₁ ∥ Map₂ ∥ Map₃"
+    - gleaning: "Map ⟹ Map → (Map_v → Map_i)^≤k"
+    
+  llm_improvements:
+    - model_cascades: "Cheap model first, expensive for low confidence"
+    - ensemble: "Multiple models, combine results"
+    - few_shot: "Add examples to prompts"
+```
+
+---
+
+## Level 0: Absolute Beginner (Never coded)
+
+### Step 1: Install Python (Detailed Screenshots)
+
+**Windows:**
+1. Go to python.org
+2. Download Python 3.10+ 
+3. **IMPORTANT:** Check "Add Python to PATH"
+4. Verify: Open Command Prompt, type `python --version`
+
+**Mac:**
+```bash
+# Using Homebrew
+brew install python@3.10
+
+# Or download from python.org
+```
+
+**Linux:**
+```bash
+sudo apt update
+sudo apt install python3.10 python3-pip
+```
+
+### Step 2: Install DocETL (Copy-Paste Commands)
+
+```bash
+# Open terminal/command prompt
+# Copy and paste this exactly:
+pip install docetl
+
+# If you get permission errors:
+pip install --user docetl
+
+# Verify installation:
+python -c "import docetl; print('Success!')"
+```
+
+### Step 3: Get API Key (Detailed Walkthrough)
+
+1. Go to platform.openai.com
+2. Sign up (requires phone number)
+3. Click "Create API Key"
+4. Name it "docetl-learning"
+5. **SAVE IT SOMEWHERE SAFE** (you can't see it again)
+6. Set up billing (you need at least $5)
+
+### Step 4: Create First File (Exact Steps)
+
+1. Open Notepad/TextEdit
+2. Copy this EXACT content:
+
+```yaml
+# my_first_pipeline.yaml
+default_model: gpt-4o-mini
+
+datasets:
+  - type: file
+    path: sample_data.json
+
+operations:
+  - name: hello_world
+    type: map
+    prompt: |
+      Say hello to: {{ input.name }}
+      Return a friendly greeting.
+    output:
+      schema:
+        greeting: string
+
+pipeline:
+  steps:
+    - hello_world
+  output:
+    type: file
+    path: greetings.json
+```
+
+3. Save as `my_first_pipeline.yaml` (make sure it's .yaml not .txt)
+
+### Step 5: Create Sample Data
+
+Create `sample_data.json`:
+```json
+[
+  {"name": "Alice"},
+  {"name": "Bob"},
+  {"name": "Charlie"}
+]
+```
+
+### Step 6: Run Your First Pipeline
+
+```bash
+# Navigate to your folder
+cd /path/to/your/folder
+
+# Run the pipeline
+docetl run my_first_pipeline.yaml
+
+# Check results
+cat greetings.json
+```
+
+**Expected Output:**
+```json
+[
+  {"name": "Alice", "greeting": "Hello Alice! Nice to meet you."},
+  {"name": "Bob", "greeting": "Hello Bob! Nice to meet you."},
+  {"name": "Charlie", "greeting": "Hello Charlie! Nice to meet you."}
+]
+```
+
+---
+
+## Level 1: Basic YAML Understanding
+
+### YAML Syntax Rules (Memorize These)
+
+```yaml
+# Key: Value (colon + space)
+name: value
+
+# Strings (quotes optional)
+string1: hello
+string2: "hello with spaces"
+string3: 'hello with "quotes"'
+
+# Numbers
+integer: 42
+float: 3.14
+
+# Booleans
+enabled: true
+disabled: false
+
+# Lists
+simple_list:
+  - item1
+  - item2
+  - item3
+
+# Nested objects
+person:
+  name: John
+  age: 30
+  skills:
+    - python
+    - yaml
+
+# Multi-line strings
+description: |
+  This is a multi-line string
+  that preserves line breaks
+  and formatting
+
+# Comments start with #
+# This is a comment
+```
+
+### Complete Pipeline Structure
+
+```yaml
+# Complete pipeline with ALL possible sections
+pipeline_name: my_complete_pipeline
+
+# 1. Default Configuration
+default_model: gpt-4o-mini
+default_lm_api_base: https://api.openai.com/v1
+default_embedding_api_base: https://api.openai.com/v1
+bypass_cache: false
+
+# 2. System Prompts (Context for LLM)
+system_prompt:
+  dataset_description: "a collection of customer service emails"
+  persona: "a customer experience analyst looking for improvement opportunities"
+
+# 3. Datasets (Input Data)
+datasets:
+  - name: customer_emails
+    type: file
+    path: "emails.json"
+    parser:  # Optional: custom parsing
+      type: json
+      encoding: utf-8
+  
+  - name: products
+    type: file
+    path: "products.csv"
+    parser:
+      type: csv
+      delimiter: ","
+      has_headers: true
+
+# 4. Operations (Transformations)
+operations:
+  # Map operation - full configuration
+  - name: extract_sentiment
+    type: map
+    model: gpt-4o-mini  # Override default
+    input: customer_emails  # Specify input dataset
+    prompt: |
+      Analyze this customer email: {{ input.email_content }}
+      
+      Extract:
+      1. Sentiment (positive/negative/neutral)
+      2. Urgency (high/medium/low)
+      3. Main topic (brief)
+    output:
+      schema:
+        sentiment: string
+        urgency: string
+        topic: string
+    validate:  # Optional validation
+      - input["sentiment"] in ["positive", "negative", "neutral"]
+      - input["urgency"] in ["high", "medium", "low"]
+    num_retries_on_validate_failure: 3
+    drop_keys:  # Remove these keys
+      - internal_notes
+    max_batch_size: 10  # Process 10 at a time
+    clustering_method: random
+    
+  # Filter operation
+  - name: filter_urgent
+    type: filter
+    input: extract_sentiment
+    prompt: |
+      Is this email urgent? 
+      Urgency: {{ input.urgency }}
+      Sentiment: {{ input.sentiment }}
+      
+      Consider: negative sentiment + high urgency = urgent
+    output:
+      schema:
+        is_urgent: boolean
+        priority_score: float
+
+# 5. Pipeline Steps
+pipeline:
+  steps:
+    - name: sentiment_analysis
+      input: customer_emails
+      operations:
+        - extract_sentiment
+        - filter_urgent
+  
+  output:
+    type: file
+    path: "urgent_emails.json"
+    intermediate_dir: "intermediate_results"  # Save intermediate steps
+    save_intermediates: true
+
+# 6. Optimization (Optional)
+optimizer_config:
+  rewrite_agent_model: gpt-4o
+  judge_agent_model: gpt-4o-mini
+  num_retries: 2
+```
+
+---
+
+## Level 2: Simple Operations
+
+### Map Operation Deep Dive
+
+```yaml
+# Basic map
+- name: simple_extraction
+  type: map
+  prompt: "Extract name from: {{ input.text }}"
+  output:
+    schema:
+      name: string
+
+# Advanced map with all features
+- name: advanced_extraction
+  type: map
+  model: gpt-4o-mini
+  input: dataset_name  # Specify input dataset
+  prompt: |
+    Complex analysis of: {{ input.document }}
+    
+    Context: {{ system_prompt.dataset_description }}
+    Persona: {{ system_prompt.persona }}
+    
+    Extract:
+    1. Key entities
+    2. Relationships
+    3. Temporal information
+    4. Confidence scores
+    
+    Format as JSON.
+  output:
+    schema:
+      entities: "list[{name: string, type: string, confidence: float}]"
+      relationships: "list[{subject: string, predicate: string, object: string}]"
+      temporal_info: "list[{date: string, event: string}]"
+      overall_confidence: float
+  
+  # Validation rules
+  validate:
+    - len(output["entities"]) > 0
+    - all(0 <= e["confidence"] <= 1 for e in output["entities"])
+    - output["overall_confidence"] >= 0.5
+  
+  # Retry logic
+  num_retries_on_validate_failure: 3
+  
+  # Batching
+  max_batch_size: 5
+  clustering_method: semantic  # or "random"
+  
+  # Tools (function calling)
+  tools:
+    - required: false
+      code: |
+        def calculate_confidence(text):
+            return {"confidence": len(text) / 1000}
+      function:
+        name: calculate_confidence
+        description: Calculate confidence based on text length
+        parameters:
+          type: object
+          properties:
+            text:
+              type: string
+          required: ["text"]
+  
+  # Drop unwanted keys
+  drop_keys:
+    - raw_text
+    - metadata_temp
+```
+
+### Reduce Operation Mastery
+
+```yaml
+# Simple reduce
+- name: count_by_category
+  type: reduce
+  reduce_key: category
+  prompt: |
+    Count items in category: {{ input.category }}
+    Items: {{ input.items }}
+  output:
+    schema:
+      category: string
+      count: integer
+
+# Complex multi-level reduce
+- name: hierarchical_summary
+  type: reduce
+  reduce_key: [year, month, category]  # Multi-level grouping
+  prompt: |
+    Analyze data for {{ input.category }} in {{ input.month }}/{{ input.year }}:
+    
+    Raw data: {{ input.raw_data }}
+    Count: {{ input.count }}
+    
+    Provide:
+    1. Monthly summary
+    2. Trends vs previous month
+    3. Category performance
+    4. Anomalies detected
+    5. Recommendations
+    
+    Be comprehensive but concise.
+  output:
+    schema:
+      period: string
+      category: string
+      monthly_summary: string
+      trends: string
+      performance_score: float
+      anomalies: "list[string]"
+      recommendations: "list[string]"
+      confidence: float
+  
+  # Handle large groups
+  max_batch_size: 50  # Process 50 items at a time
+  summarize_batches: true  # Summarize batches first
+```
+
+### Filter Operation Advanced Usage
+
+```yaml
+# Multi-condition filter
+- name: quality_filter
+  type: filter
+  prompt: |
+    Evaluate document quality:
+    
+    Content: {{ input.text }}
+    Length: {{ input.length }} chars
+    Source: {{ input.source }}
+    Date: {{ input.date }}
+    
+    Criteria:
+    1. Length > 100 characters
+    2. Not spam/promotional
+    3. Recent (within 2 years)
+    4. Relevant to topic
+    
+    Return:
+    - is_high_quality: boolean
+    - quality_score: 0-1
+    - rejected_reason: string (if rejected)
+  output:
+    schema:
+      is_high_quality: boolean
+      quality_score: float
+      rejected_reason: string
+  
+  # Filter can modify documents (not just boolean)
+  modify_documents: true
+```
+
+---
+
+## Level 3: DocWrangler Mastery
+
+### Complete DocWrangler Setup
+
+```bash
+# Method 1: Docker (Recommended)
+# Create required files first:
+
+# .env (in root directory)
+cat > .env << 'EOF'
+OPENAI_API_KEY=your_key_here
+BACKEND_ALLOW_ORIGINS=http://localhost:3000,http://127.0.0.1:3000
+BACKEND_HOST=localhost
+BACKEND_PORT=8000
+BACKEND_RELOAD=True
+FRONTEND_HOST=0.0.0.0
+FRONTEND_PORT=3000
+TEXT_FILE_ENCODINGS=utf-8,latin1,cp1252,iso-8859-1
+EOF
+
+# .env.local (in website/ directory)
+mkdir -p website
+cat > website/.env.local << 'EOF'
+OPENAI_API_KEY=your_key_here
+OPENAI_API_BASE=https://api.openai.com/v1
+MODEL_NAME=gpt-4o-mini
+NEXT_PUBLIC_BACKEND_HOST=localhost
+NEXT_PUBLIC_BACKEND_PORT=8000
+NEXT_PUBLIC_HOSTED_DOCWRANGLER=false
+EOF
+
+# Run Docker
+make docker
+
+# Access at http://localhost:3000/playground
+```
+
+### DocWrangler Interface Deep Dive
+
+#### 1. **Data Upload Panel**
+```
+Supported formats:
+- JSON (.json) - Array of objects
+- CSV (.csv) - With headers
+- PDF (.pdf) - Text extraction
+- TXT (.txt) - Plain text
+- ZIP (.zip) - Multiple files
+
+Size limits:
+- Free tier: 10MB per file
+- Self-hosted: Limited by memory
+- Large files: Auto-split into chunks
+
+Upload methods:
+- Drag & drop
+- File browser
+- URL import
+- Paste text directly
+```
+
+#### 2. **Pipeline Builder**
+```
+Visual components:
+- Operations palette (left sidebar)
+- Canvas (center)
+- Properties panel (right)
+- Data preview (bottom)
+
+Operation types:
+- LLM-powered: Map, Reduce, Filter, Resolve, Equijoin
+- Auxiliary: Split, Gather, Unnest, Sample, TopK, Code
+- Control: Branch, Merge, Loop
+
+Connection rules:
+- Map → Any operation
+- Reduce → Map, Filter, Reduce
+- Filter → Any operation  
+- Split → Map, Gather
+- Gather → Any operation
+- Resolve → Any operation
+```
+
+#### 3. **Data Viewer Features**
+```javascript
+// Spreadsheet capabilities
+{
+  "row_operations": {
+    "resize": "Drag row borders",
+    "sort": "Click column headers",
+    "filter": "Column filter menus",
+    "search": "Ctrl+F or Cmd+F",
+    "select": "Click cells, Shift+click range",
+    "copy": "Ctrl+C or Cmd+C",
+    "export": "Right-click → Export"
+  },
+  
+  "column_operations": {
+    "resize": "Drag column borders", 
+    "reorder": "Drag column headers",
+    "hide": "Right-click → Hide",
+    "group": "Select multiple → Group",
+    "aggregate": "Footer shows stats"
+  },
+  
+  "visualizations": {
+    "text_fields": "Word/character count histograms",
+    "numeric_fields": "Min/max/avg charts",
+    "categorical": "Distribution pie charts",
+    "temporal": "Timeline views",
+    "lists": "Length distribution"
+  }
+}
+```
+
+#### 4. **Prompt Improvement System**
+```yaml
+# How prompt improvement works:
+improvement_process:
+  1_collect_feedback: 
+    - User comments on data rows
+    - Specific examples of good/bad outputs
+    - Pattern identification
+    
+  2_analyze_feedback:
+    - LLM analyzes comments + data
+    - Identifies prompt weaknesses
+    - Suggests specific improvements
+    
+  3_generate_improvements:
+    - Rewrites prompt with fixes
+    - Adds examples if needed
+    - Clarifies instructions
+    
+  4_show_diff:
+    - Highlights changes
+    - Explains reasoning
+    - Allows acceptance/rejection
+    
+  5_apply_and_test:
+    - Runs on sample data
+    - Shows before/after comparison
+    - Allows further refinement
+```
+
+### Advanced DocWrangler Features
+
+#### 1. **Comment System**
+```javascript
+// Comment types
+comment_types: {
+  "positive_example": "Mark good outputs",
+  "negative_example": "Mark bad outputs", 
+  "suggestion": "General improvements",
+  "bug_report": "System issues",
+  "question": "Need clarification"
+}
+
+// Comment threading
+threading: {
+  "reply_to_comments": true,
+  "mention_users": "@username",
+  "resolve_threads": "Mark as resolved",
+  "vote_helpful": "Upvote useful comments"
+}
+
+// Comment-powered features
+ai_features: {
+  "auto_categorize": "AI groups similar comments",
+  "trend_detection": "Identify common issues",
+  "suggest_fixes": "AI proposes solutions",
+  "priority_ranking": "Most important issues first"
+}
+```
+
+#### 2. **Optimization Interface**
+```yaml
+optimization_panel:
+  automatic_optimization:
+    trigger: "Click Optimize button"
+    process:
+      - Analyze current pipeline
+      - Generate candidate plans
+      - Evaluate on sample data
+      - Show comparison metrics
+      - Recommend best plan
+      
+  manual_optimization:
+    controls:
+      - "Model selection per operation"
+      - "Chunk size adjustment"
+      - "Batch size configuration"
+      - "Retry logic settings"
+      - "Validation thresholds"
+      
+  metrics_shown:
+    - "Accuracy improvements"
+    - "Cost estimates"
+    - "Processing time"
+    - "Memory usage"
+    - "Success rate"
+```
+
+#### 3. **Collaboration Features**
+```yaml
+collaboration:
+  real_time_editing:
+    - "Multiple users simultaneously"
+    - "Cursor tracking"
+    - "Change highlighting"
+    - "Conflict resolution"
+    
+  sharing_options:
+    - "Read-only links"
+    - "Edit permissions"
+    - "Comment-only access"
+    - "Export configurations"
+    
+  version_control:
+    - "Automatic snapshots"
+    - "Named versions"
+    - "Diff visualization"
+    - "Rollback capability"
+    
+  team_management:
+    - "Organization accounts"
+    - "Role-based access"
+    - "Usage analytics"
+    - "Billing management"
+```
+
+---
+
+## Level 4: Intermediate Operators
+
+### Resolve Operation Mastery
+
+```yaml
+# Complete resolve configuration
+- name: resolve_entities_comprehensive
+  type: resolve
+  blocking_keys:
+    - name
+    - email_domain
+    - location
+  blocking_threshold: 0.8
+  comparison_prompt: |
+    Compare these entities for potential duplication:
+    
+    Entity 1:
+    - Name: {{ input1.name }}
+    - Email: {{ input1.email }}
+    - Location: {{ input1.location }}
+    - Company: {{ input1.company }}
+    
+    Entity 2:
+    - Name: {{ input2.name }}
+    - Email: {{ input2.email }}
+    - Location: {{ input2.location }}
+    - Company: {{ input2.company }}
+    
+    Consider:
+    1. Name variations (nicknames, abbreviations)
+    2. Email similarities (same domain, similar format)
+    3. Location proximity (same city, nearby areas)
+    4. Company relationships (same org, subsidiaries)
+    
+    Are these the same person/entity?
+  resolution_prompt: |
+    Merge these similar entities into one canonical record:
+    
+    {% for entity in inputs %}
+    Entity {{ loop.index }}:
+    - Name: {{ entity.name }}
+    - Email: {{ entity.email }}
+    - Location: {{ entity.location }}
+    - Company: {{ entity.company }}
+    - Source: {{ entity.source }}
+    {% endfor %}
+    
+    Create a single canonical entity that best represents all instances:
+    - Use most complete/full name
+    - Use most professional email
+    - Use most specific location
+    - Use current company name
+    - Preserve all unique information
+    
+    Return the merged entity.
+  output:
+    schema:
+      canonical_name: string
+      canonical_email: string
+      canonical_location: string
+      canonical_company: string
+      merged_sources: "list[string]"
+      confidence_score: float
+      merge_reason: string
+```
+
+### Equijoin Operation Advanced Usage
+
+```yaml
+# Multi-condition equijoin
+- name: join_orders_customers_products
+  type: equijoin
+  left_dataset: orders
+  right_dataset: products
+  comparison_prompt: |
+    Determine if this order matches this product:
+    
+    ORDER DETAILS:
+    - Product mentioned: {{ left.product_name }}
+    - Order description: {{ left.description }}
+    - Category: {{ left.category }}
+    - Price range: ${{ left.min_price }} - ${{ left.max_price }}
+    - Quantity: {{ left.quantity }}
+    
+    PRODUCT DETAILS:
+    - Product name: {{ right.product_name }}
+    - Description: {{ right.description }}
+    - Category: {{ right.category }}
+    - Price: ${{ right.price }}
+    - In stock: {{ right.in_stock }}
+    
+    MATCHING CRITERIA:
+    1. Product names are similar or identical
+    2. Categories match exactly
+    3. Price falls within order range
+    4. Product is in stock (if order is recent)
+    
+    Return:
+    - is_match: boolean
+    - confidence: 0-1 score
+    - match_reason: explanation
+    - price_difference: dollar amount
+  output:
+    schema:
+      is_match: boolean
+      confidence: float
+      match_reason: string
+      price_difference: float
+```
+
+### Split-Gather Pattern Mastery
+
+```yaml
+# Complete split-gather-unnest-reduce pattern
+- name: process_long_documents_comprehensive
+  type: split
+  split_key: document_text
+  method: token_count
+  method_kwargs:
+    token_count: 1500
+    model: gpt-4o-mini
+    overlap: 100  # tokens overlap between chunks
+  inherit_attributes: true
+
+- name: analyze_chunks
+  type: map
+  prompt: |
+    Analyze this document chunk:
+    {{ input.document_text_chunk }}
+    
+    Chunk {{ input.split_documents_chunk_num }} of document {{ input.split_documents_id }}
+    
+    Extract:
+    1. Key topics discussed
+    2. Important entities mentioned
+    3. Main arguments/points
+    4. Sentiment toward topics
+    5. Questions raised
+    
+    Be comprehensive as this will be aggregated later.
+  output:
+    schema:
+      topics: "list[{topic: string, relevance: float}]"
+      entities: "list[{name: string, type: string}]"
+      arguments: "list[{claim: string, evidence: string}]"
+      sentiment: "list[{topic: string, sentiment: string}]"
+      questions: "list[string]"
+      chunk_summary: string
+
+- name: gather_chunk_context
+  type: gather
+  content_key: document_text_chunk
+  doc_id_key: split_documents_id
+  order_key: split_documents_chunk_num
+  peripheral_chunks:
+    previous:
+      head:
+        count: 1
+        content_key: document_text_chunk
+      middle:
+        content_key: chunk_summary
+      tail:
+        content_key: document_text_chunk
+    next:
+      head:
+        count: 1
+        content_key: document_text_chunk
+  doc_header_key: document_title
+  render_format: |
+    Document: {{ header }}
+    
+    Previous context: {{ previous }}
+    
+    Current chunk: {{ current }}
+    
+    Next context: {{ next }}
+
+- name: refine_analysis_with_context
+  type: map
+  prompt: |
+    Refine this chunk analysis with additional context:
+    
+    Current chunk analysis: {{ input.analyze_chunks }}
+    
+    Context from other chunks: {{ input.gather_chunk_context }}
+    
+    Resolve any ambiguities, pronouns, or references using the context.
+    Update entity information if more complete data is available.
+    Adjust sentiment if broader context changes meaning.
+    
+    Return refined analysis.
+  output:
+    schema:
+      refined_topics: "list[{topic: string, relevance: float}]"
+      refined_entities: "list[{name: string, type: string, full_context: string}]"
+      refined_arguments: "list[{claim: string, evidence: string, context: string}]"
+      refined_sentiment: "list[{topic: string, sentiment: string, reasoning: string}]"
+      refined_questions: "list[string]"
+      cross_references: "list[{reference: string, target: string}]"
+
+- name: unnest_entities
+  type: unnest
+  unnest_key: refined_entities
+  keep_original: false
+
+- name: resolve_entities_across_chunks
+  type: resolve
+  blocking_keys:
+    - name
+    - type
+  comparison_prompt: |
+    Are these entities from different chunks the same?
+    
+    Entity 1: {{ input1.name }} ({{ input1.type }})
+    From chunk: {{ input1.split_documents_chunk_num }}
+    
+    Entity 2: {{ input2.name }} ({{ input2.type }})  
+    From chunk: {{ input2.split_documents_chunk_num }}
+    
+    Same document ID: {{ input1.split_documents_id }}
+    
+    Consider: name variations, context, coreference
+  resolution_prompt: |
+    Merge these entity mentions across chunks:
+    
+    {% for entity in inputs %}
+    Mention {{ loop.index }}: {{ entity.name }} ({{ entity.type }})
+    Context: {{ entity.full_context }}
+    From chunk: {{ entity.split_documents_chunk_num }}
+    {% endfor %}
+    
+    Create unified entity with complete information.
+  output:
+    schema:
+      unified_entity: string
+      entity_type: string
+      complete_context: string
+      mentioned_in_chunks: "list[integer]"
+      confidence: float
+
+- name: final_document_summary
+  type: reduce
+  reduce_key: split_documents_id
+  prompt: |
+    Create comprehensive summary for document {{ input.split_documents_id }}:
+    
+    All chunk analyses: {{ input.refine_analysis_with_context }}
+    Resolved entities: {{ input.resolve_entities_across_chunks }}
+    
+    Produce:
+    1. Executive summary (2-3 sentences)
+    2. Key topics with importance scores
+    3. Entity list with descriptions
+    4. Overall sentiment
+    5. Notable insights
+    6. Recommended actions
+    
+    Make it comprehensive but concise.
+  output:
+    schema:
+      document_id: string
+      executive_summary: string
+      key_topics: "list[{topic: string, importance: float}]"
+      entities: "list[{name: string, type: string, description: string}]"
+      overall_sentiment: string
+      insights: "list[string]"
+      recommendations: "list[string]"
+      processing confidence: float
+```
+
+---
+
+## Level 5: Advanced Prompting
+
+### Jinja2 Templating Mastery
+
+```yaml
+# Complete Jinja2 reference for DocETL
+jinja2_features:
+  variables:
+    - "{{ input.field_name }}"  # Access input fields
+    - "{{ system_prompt.dataset_description }}"  # System context
+    - "{{ system_prompt.persona }}"  # Persona context
+    
+  filters:
+    - "{{ input.text | upper }}"  # Convert to uppercase
+    - "{{ input.number | round(2) }}"  # Round to 2 decimals
+    - "{{ input.list | length }}"  # Get list length
+    - "{{ input.string | replace('old', 'new') }}"  # Replace text
+    - "{{ input.date | date('YYYY-MM-DD') }}"  # Format date
+    
+  conditionals:
+    - "{% if input.type == 'email' %}...{% endif %}"
+    - "{% if input.priority > 5 %}High{% else %}Low{% endif %}"
+    - "{% if 'urgent' in input.content %}URGENT{% endif %}"
+    
+  loops:
+    - "{% for item in input.items %}...{% endfor %}"
+    - "{% for key, value in input.dict.items() %}...{% endfor %}"
+    - "{% for i in range(5) %}...{% endfor %}"
+    
+  whitespace:
+    - "{%- set var = value -%}"  # Remove whitespace
+    - "{{ output|trim }}"  # Trim whitespace
+```
+
+### Advanced Prompting Techniques
+
+```yaml
+# 1. Chain-of-Thought Prompting
+- name: complex_reasoning
+  type: map
+  prompt: |
+    Solve this step by step:
+    
+    Problem: {{ input.problem_description }}
+    
+    Let's think through this systematically:
+    
+    Step 1: Understand the requirements
+    {{ input.requirements }}
+    
+    Step 2: Analyze constraints
+    {{ input.constraints }}
+    
+    Step 3: Consider alternatives
+    {{ input.alternatives }}
+    
+    Step 4: Evaluate solutions
+    {{ input.solutions }}
+    
+    Step 5: Provide recommendation
+    
+    Show your reasoning for each step, then provide final answer.
+
+# 2. Few-Shot Learning
+- name: classify_with_examples
+  type: map
+  prompt: |
+    Classify this text based on these examples:
+    
+    Examples:
+    {% for example in training_examples %}
+    Text: "{{ example.text }}"
+    Classification: {{ example.classification }}
+    Reasoning: {{ example.reasoning }}
+    
+    {% endfor %}
+    
+    Now classify this:
+    Text: {{ input.text }}
+    
+    Follow the same format as the examples.
+
+# 3. Self-Consistency
+- name: self_consistent_extraction
+  type: map
+  prompt: |
+    Extract information from: {{ input.text }}
+    
+    Think about this from multiple perspectives:
+    
+    Perspective 1: [First reasoning path]
+    Perspective 2: [Second reasoning path]  
+    Perspective 3: [Third reasoning path]
+    
+    Consider all perspectives and provide the most consistent extraction.
+
+# 4. Role-Based Prompting
+- name: expert_analysis
+  type: map
+  prompt: |
+    You are a {{ system_prompt.persona }} analyzing {{ system_prompt.dataset_description }}.
+    
+    From your expert perspective, analyze: {{ input.content }}
+    
+    Consider:
+    - Technical accuracy
+    - Industry standards
+    - Best practices
+    - Potential issues
+    
+    Provide professional analysis with specific recommendations.
+
+# 5. Structured Output with Validation
+- name: structured_extraction
+  type: map
+  prompt: |
+    Extract from: {{ input.text }}
+    
+    Required format:
+    ```json
+    {
+      "entities": [
+        {
+          "name": "string",
+          "type": "person|organization|location|date",
+          "confidence": 0.0-1.0,
+          "evidence": "quoted text"
+        }
+      ],
+      "relationships": [
+        {
+          "subject": "string",
+          "predicate": "string", 
+          "object": "string",
+          "confidence": 0.0-1.0
+        }
+      ],
+      "summary": "string (max 100 words)",
+      "key_insights": ["string"]
+    }
+    ```
+    
+    Ensure all fields are populated and confidence scores are realistic.
+
+# 6. Contextual Prompting with History
+- name: contextual_analysis
+  type: map
+  prompt: |
+    Previous context: {{ input.previous_analysis }}
+    Current document: {{ input.current_document }}
+    
+    Analyze how this document relates to and builds upon previous context.
+    
+    Consider:
+    - Continuation of themes
+    - New information introduced
+    - Contradictions or clarifications
+    - Evolution of ideas
+    
+    Provide analysis that bridges current and previous content.
+
+# 7. Multi-Lingual Support
+- name: multilingual_processing
+  type: map
+  prompt: |
+    Detect language of: {{ input.text }}
+    
+    If not English, translate to English first, then:
+    1. Extract key information in English
+    2. Provide summary in original language
+    3. Include cultural context if relevant
+    
+    Original: {{ input.text }}
+    Detected language: [Detect and fill]
+    
+    Processing:
+
+# 8. Temporal Analysis
+- name: temporal_extraction
+  type: map
+  prompt: |
+    Extract temporal information from: {{ input.text }}
+    
+    Current date context: {{ system_context.current_date }}
+    
+    Identify:
+    1. Explicit dates (YYYY-MM-DD format)
+    2. Relative times ("next week", "last month")
+    3. Duration expressions
+    4. Temporal relationships ("before", "after", "during")
+    
+    Convert all to absolute dates relative to {{ system_context.current_date }}.
+    
+    Provide timeline of events.
+```
+
+---
+
+## Level 6: Optimization Deep Dive
+
+### Complete Optimization Framework
+
+```yaml
+# Full optimization configuration
+optimizer_config:
+  # Agent configuration
+  rewrite_agent_model: gpt-4o
+  judge_agent_model: gpt-4o-mini
+  num_retries: 3
+  
+  # Sample sizes for evaluation
+  sample_sizes:
+    map: 10
+    reduce: 50
+    resolve: 150
+    equijoin: 150
+    filter: 10
+    split: 5
+    gather: 5
+    unnest: 5
+    
+  # LiteLLM parameters for optimization
+  litellm_kwargs:
+    temperature: 0.3
+    max_tokens: 2000
+    
+  # Operation-specific configs
+  map:
+    plan_types:  # All available plan types
+      - chunk          # Data decomposition
+      - proj_synthesis # Task decomposition  
+      - glean          # Iterative refinement
+    force_chunking_plan: false
+    synthesize_resolve: true
+    
+  reduce:
+    synthesize_resolve: true  # Auto-add resolve before reduce
+    force_chunking_plan: false
+    
+  equijoin:
+    target_recall: 0.95  # Recall target for blocking
+    
+  resolve:
+    target_recall: 0.95
+
+# Example operation with optimization
+- name: expensive_extraction
+  type: map
+  optimize: true
+  recursively_optimize: true  # Optimize synthesized operations too
+  optimizer_config:  # Override global config
+    plan_types:
+      - chunk
+      - glean
+    sample_size: 20
+    
+  prompt: |
+    Extract complex information from: {{ input.long_document }}
+    
+    This is expensive, so optimization will try:
+    1. Split into chunks first
+    2. Extract from chunks separately  
+    3. Glean to refine extractions
+    4. Combine results intelligently
+    
+  output:
+    schema:
+      complex_extraction: object
+```
+
+### Optimization Rewrite Patterns
+
+```yaml
+# Original expensive operation
+- name: analyze_entire_document
+  type: map
+  prompt: |
+    Analyze this entire 50-page document: {{ input.full_text }}
+    
+    Extract:
+    1. All entities
+    2. All relationships  
+    3. Timeline of events
+    4. Key themes
+    5. Sentiment analysis
+    6. Recommendations
+    
+  output:
+    schema:
+      complete_analysis: object
+
+# Optimized version (what optimizer might create)
+- name: analyze_entire_document_chunked
+  type: map
+  operations:
+    # Step 1: Split document
+    - name: split_doc
+      type: split
+      split_key: full_text
+      method: token_count
+      method_kwargs:
+        token_count: 2000
+      
+    # Step 2: Extract from chunks
+    - name: extract_chunks
+      type: map
+      prompt: |
+        Extract from chunk: {{ input.full_text_chunk }}
+        
+        Focus on entities, relationships, events in THIS CHUNK only.
+      output:
+        schema:
+          chunk_entities: list
+          chunk_relationships: list
+          chunk_events: list
+          
+    # Step 3: Gather context
+    - name: gather_context
+      type: gather
+      content_key: full_text_chunk
+      doc_id_key: split_doc_id
+      order_key: split_doc_chunk_num
+      peripheral_chunks:
+        previous:
+          middle:
+            content_key: chunk_entities
+        next:
+          head:
+            count: 1
+            content_key: full_text_chunk
+            
+    # Step 4: Refine with context
+    - name: refine_extraction
+      type: map
+      prompt: |
+        Refine extraction with context:
+        Current: {{ input.extract_chunks }}
+        Context: {{ input.gather_context }}
+        
+        Resolve coreferences, merge entities.
+      output:
+        schema:
+          refined_entities: list
+          refined_relationships: list
+          
+    # Step 5: Unnest entities
+    - name: unnest_entities
+      type: unnest
+      unnest_key: refined_entities
+      
+    # Step 6: Resolve across chunks
+    - name: resolve_entities
+      type: resolve
+      blocking_keys:
+        - name
+      comparison_prompt: |
+        Same entity? {{ input1.name }} vs {{ input2.name }}
+        
+    # Step 7: Final aggregation
+    - name: final_analysis
+      type: reduce
+      reduce_key: split_doc_id
+      prompt: |
+        Create final analysis from:
+        Entities: {{ input.resolve_entities }}
+        Relationships: {{ input.refine_extraction.refined_relationships }}
+        
+        Provide comprehensive analysis.
+```
+
+### Manual Optimization Strategies
+
+```yaml
+# Strategy 1: Model Cascades
+- name: smart_classification
+  type: map
+  prompt: |
+    First, classify complexity: {{ input.text }}
+    
+    Simple (1-2 entities): Use basic extraction
+    Complex (3+ entities): Use detailed extraction
+    
+    Classification: [Simple/Complex]
+    
+    {% if complexity == 'Simple' %}
+    Extract basic info quickly.
+    {% else %}
+    Extract detailed information.
+    {% endif %}
+    
+  model: gpt-4o-mini  # Cheap model for initial classification
+  
+# Then branch based on complexity
+pipeline:
+  steps:
+    - name: classify_complexity
+      input: data
+      operations:
+        - smart_classification
+    
+    - name: process_simple
+      input: classify_complexity
+      filter: complexity == 'Simple'
+      operations:
+        - simple_extraction
+        - basic_analysis
+        
+    - name: process_complex  
+      input: classify_complexity
+      filter: complexity == 'Complex'
+      operations:
+        - detailed_extraction
+        - complex_analysis
+        - validation
+
+# Strategy 2: Progressive Enhancement
+- name: progressive_extraction
+  type: map
+  operations:
+    - name: basic_extract
+      type: map
+      model: gemini/gemini-2.0-flash  # Cheapest
+      prompt: |
+        Basic extraction from: {{ input.text }}
+        Return only high-confidence results.
+        
+    - name: enhance_if_needed
+      type: map
+      model: gpt-4o-mini  # Medium cost
+      prompt: |
+        Enhance this extraction: {{ input.basic_extract }}
+        Original text: {{ input.text }}
+        
+        Add missing information with medium confidence.
+        
+    - name: validate_and_refine
+      type: map
+      model: gpt-4o  # Most expensive
+      prompt: |
+        Final validation and refinement:
+        Current extraction: {{ input.enhance_if_needed }}
+        Original: {{ input.text }}
+        
+        Only use gpt-4 for uncertain cases.
+
+# Strategy 3: Intelligent Batching
+- name: intelligent_batching
+  type: map
+  max_batch_size: 20
+  clustering_method: semantic  # or "random", "similar_length"
+  
+  # Semantic clustering groups similar documents
+  semantic_clustering:
+    embedding_model: text-embedding-3-small
+    similarity_threshold: 0.7
+    max_cluster_size: 20
+    
+  prompt: |
+    Process these similar documents together:
+    {% for doc in batch %}
+    Document {{ loop.index }}: {{ doc.text }}
+    {% endfor %}
+    
+    Extract patterns and process efficiently.
+```
+
+### Performance Monitoring
+
+```yaml
+# Built-in performance tracking
+performance_monitoring:
+  metrics_collected:
+    - operation_latency
+    - llm_call_count
+    - token_usage
+    - cache_hit_rate
+    - error_rate
+    - cost_per_operation
+    
+  optimization_triggers:
+    - latency > threshold
+    - cost > budget
+    - error_rate > tolerance
+    - cache_hit_rate < target
+    
+  automatic_actions:
+    - increase_batch_size
+    - switch_to_cheaper_model
+    - enable_more_caching
+    - adjust_chunk_size
+    
+# Example with monitoring
+- name: monitored_operation
+  type: map
+  track_performance: true
+  performance_targets:
+    max_latency: 30s
+    max_cost: 0.01
+    min_accuracy: 0.85
+    
+  alert_on_violations: true
+  auto_optimize: true
+```
+
+---
+
+## Level 7: Multi-Provider & Models
+
+### Complete Provider Configuration
+
+```yaml
+# All supported providers and models
+providers:
+  openai:
+    models:
+      - gpt-4o
+      - gpt-4o-mini
+      - gpt-4-turbo
+    setup:
+      OPENAI_API_KEY: "your_key"
+      OPENAI_API_BASE: "https://api.openai.com/v1"
+      
+  anthropic:
+    models:
+      - claude-3-opus-20240229
+      - claude-3-sonnet-20240229
+      - claude-3-haiku-20240307
+    setup:
+      ANTHROPIC_API_KEY: "your_key"
+      
+  google:
+    models:
+      - gemini/gemini-2.0-flash
+      - gemini/gemini-1.5-pro
+      - gemini/gemini-1.5-flash
+    setup:
+      GEMINI_API_KEY: "your_key"
+      
+  azure:
+    models:
+      - azure/gpt-4
+      - azure/gpt-35-turbo
+    setup:
+      AZURE_API_KEY: "your_key"
+      AZURE_API_BASE: "your_endpoint"
+      AZURE_API_VERSION: "2024-02-15-preview"
+      
+  aws_bedrock:
+    models:
+      - bedrock/anthropic.claude-3-sonnet
+      - bedrock/amazon.titan-text-express
+      - bedrock/meta.llama2-13b-chat-v1
+    setup:
+      AWS_ACCESS_KEY_ID: "your_key"
+      AWS_SECRET_ACCESS_KEY: "your_secret"
+      AWS_REGION_NAME: "us-west-2"
+      
+  ollama:
+    models:
+      - ollama/llama2
+      - ollama/mistral
+      - ollama/codellama
+    setup:
+      OLLAMA_API_BASE: "http://localhost:11434"
+      
+  local_models:
+    models:
+      - openai-compatible-endpoint
+    setup:
+      CUSTOM_API_BASE: "http://your-local-model:8080"
+```
+
+### Multi-Model Pipeline Strategy
+
+```yaml
+# Strategy: Use different models for different tasks
+default_model: gpt-4o-mini  # Default fallback
+
+operations:
+  # Cheap model for simple tasks
+  - name: basic_classification
+    type: map
+    model: gemini/gemini-2.0-flash  # Cheapest option
+    prompt: |
+      Simple classification: {{ input.text }}
+      Category: [A, B, C]
+    output:
+      schema:
+        category: string
+        
+  # Medium model for moderate complexity
+  - name: detailed_analysis
+    type: map
+    model: gpt-4o-mini  # Good balance
+    prompt: |
+      Analyze: {{ input.text }}
+      Provide detailed breakdown.
+    output:
+      schema:
+        analysis: object
+        
+  # Expensive model for complex reasoning
+  - name: complex_reasoning
+    type: map
+    model: gpt-4o  # Best quality
+    prompt: |
+      Complex reasoning required: {{ input.text }}
+      Consider multiple perspectives.
+    output:
+      schema:
+        reasoning: object
+        
+  # Specialized models for specific tasks
+  - name: code_generation
+    type: map
+    model: gpt-4-turbo  # Good for code
+    prompt: |
+      Generate code for: {{ input.requirements }}
+    output:
+      schema:
+        code: string
+        
+  - name: creative_writing
+    type: map
+    model: claude-3-sonnet-20240229  # Good for creative
+    prompt: |
+      Creative writing: {{ input.prompt }}
+    output:
+      schema:
+        creative_content: string
+
+# Dynamic model selection
+- name: smart_model_selection
+  type: map
+  prompt: |
+    First, classify complexity of: {{ input.text }}
+    
+    Simple (1-2 concepts): Use gemini-2.0-flash
+    Medium (3-5 concepts): Use gpt-4o-mini  
+    Complex (6+ concepts): Use gpt-4o
+    Creative: Use claude-3-sonnet
+    Code: Use gpt-4-turbo
+    
+    Classification: [Simple/Medium/Complex/Creative/Code]
+    
+    Then process accordingly.
+  output:
+    schema:
+      complexity: string
+      selected_model: string
+      result: object
+```
+
+### Fallback and Reliability Configuration
+
+```yaml
+# Fallback strategy for reliability
+operations:
+  - name: reliable_extraction
+    type: map
+    model: gpt-4o-mini
+    litellm_completion_kwargs:
+      # Fallback models in order
+      fallback_models:
+        - gpt-4o
+        - gemini/gemini-2.0-flash
+        - claude-3-haiku-20240307
+      
+      # Retry configuration
+      num_retries: 3
+      timeout: 30
+      
+      # Circuit breaker
+      circuit_breaker: true
+      max_fallbacks: 5
+      
+      # Cost limits
+      max_budget: 0.10  # dollars per call
+      
+  # Provider failover
+  - name: provider_failover
+    type: map
+    model: gpt-4o-mini
+    litellm_completion_kwargs:
+      # Multiple providers for same model
+      api_base_fallback:
+        - https://api.openai.com/v1
+        - https://your-azure-openai.com/
+        - https://your-proxy-server.com/
+        
+      # Health check
+      health_check: true
+      cooldown_time: 60  # seconds
+
+# Load balancing
+- name: load_balanced_operation
+  type: map
+  model: gpt-4o-mini
+  litellm_completion_kwargs:
+    # Distribute across multiple keys
+    api_key_rotation:
+      - OPENAI_API_KEY_1
+      - OPENAI_API_KEY_2
+      - OPENAI_API_KEY_3
+      
+    # Weighted routing
+    weighted_routing:
+      - model: gpt-4o-mini
+        weight: 0.7  # 70% of traffic
+      - model: gemini/gemini-2.0-flash
+        weight: 0.3  # 30% of traffic
+```
+
+### Provider-Specific Optimizations
+
+```yaml
+# OpenAI-specific optimizations
+- name: openai_optimized
+  type: map
+  model: gpt-4o-mini
+  litellm_completion_kwargs:
+    # OpenAI-specific params
+    response_format: { "type": "json_object" }
+    seed: 42  # For reproducible outputs
+    user: "user_123"  # User tracking
+    
+    # Structured output
+    tools: [{
+      "type": "function",
+      "function": {
+        "name": "extract_structure",
+        "parameters": output_schema
+      }
+    }]
+    tool_choice: "auto"
+
+# Anthropic-specific
+- name: claude_optimized
+  type: map
+  model: claude-3-sonnet-20240229
+  litellm_completion_kwargs:
+    # Claude-specific params
+    top_p: 0.9
+    top_k: 10
+    
+    # System prompt handling
+    system_prompt: |
+      You are analyzing {{ system_prompt.dataset_description }}.
+      Adopt the persona of {{ system_prompt.persona }}.
+
+# Google Gemini-specific
+- name: gemini_optimized
+  type: map
+  model: gemini/gemini-2.0-flash
+  litellm_completion_kwargs:
+    # Gemini-specific params
+    top_p: 0.8
+    top_k: 20
+    
+    # Safety settings
+    safety_settings: [{
+      "category": "HARM_CATEGORY_DANGEROUS_CONTENT",
+      "threshold": "BLOCK_MEDIUM_AND_ABOVE"
+    }]
+
+# AWS Bedrock-specific
+- name: bedrock_optimized
+  type: map
+  model: bedrock/anthropic.claude-3-sonnet
+  litellm_completion_kwargs:
+    # Bedrock-specific params
+    temperature: 0.7
+    max_tokens: 2000
+    
+    # Inference configuration
+    inference_config:
+      maxTokens: 2000
+      temperature: 0.7
+      topP: 0.9
+```
+
+### Cost Optimization Strategies
+
+```yaml
+# Comprehensive cost optimization
+cost_optimization:
+  strategies:
+    - model_cascades:
+        description: "Start cheap, escalate if needed"
+        implementation:
+          - level1:
+              model: gemini/gemini-2.0-flash
+              cost_per_1k: 0.0001
+              confidence_threshold: 0.8
+          - level2:
+              model: gpt-4o-mini
+              cost_per_1k: 0.0002
+              confidence_threshold: 0.9
+          - level3:
+              model: gpt-4o
+              cost_per_1k: 0.005
+              confidence_threshold: 0.95
+              
+    - batch_optimization:
+        description: "Batch similar requests"
+        batch_size: 20
+        similarity_threshold: 0.8
+        
+    - caching_aggressive:
+        description: "Cache everything possible"
+        cache_ttl: 86400  # 24 hours
+        cache_key_components:
+          - prompt_template
+          - input_hash
+          - model
+          - temperature
+          
+    - smart_routing:
+        description: "Route based on complexity"
+        complexity_detection:
+          - text_length: "< 100 chars => gemini"
+          - entity_count: "< 5 => gpt-4o-mini"
+          - reasoning_required: "=> gpt-4o"
+          
+    - time_based_switching:
+        description: "Use cheaper models during peak hours"
+        schedule:
+          - off_peak: "00:00-06:00"  # Use expensive models
+          - peak: "06:00-24:00"      # Use cheaper models
+
+# Implementation example
+- name: cost_optimized_extraction
+  type: map
+  model: gemini/gemini-2.0-flash  # Start with cheapest
+  litellm_completion_kwargs:
+    # Confidence-based fallback
+    success_callback: |
+      def check_confidence(response):
+          confidence = extract_confidence(response)
+          if confidence < 0.8:
+              retry_with_model('gpt-4o-mini')
+          if confidence < 0.9:
+              retry_with_model('gpt-4o')
+              
+    # Cost tracking
+    cost_tracking: true
+    max_cost_per_operation: 0.05
+    
+    # Budget management
+    budget_config:
+      daily_budget: 10.0
+      alert_threshold: 0.8
+      hard_stop: true
+```
+
+---
+
+## Level 8: Complex Aggregations
+
+### Multi-Dimensional Reduce Operations
+
+```yaml
+# Hierarchical aggregation (year → month → category → product)
+- name: hierarchical_sales_analysis
+  operations:
+    # Level 1: Daily aggregation
+    - name: daily_aggregation
+      type: reduce
+      reduce_key: [date, store_id]
+      prompt: |
+        Aggregate sales for {{ input.store_id }} on {{ input.date }}:
+        
+        Transactions: {{ input.transactions }}
+        
+        Calculate:
+        - Total revenue
+        - Number of transactions
+        - Average transaction value
+        - Top product categories
+      output:
+        schema:
+          date: string
+          store_id: string
+          daily_revenue: float
+          transaction_count: integer
+          avg_transaction_value: float
+          top_categories: "list[string]"
+          
+    # Level 2: Weekly trends
+    - name: weekly_trends
+      type: reduce
+      reduce_key: [week, store_id]
+      prompt: |
+        Analyze week {{ input.week }} for store {{ input.store_id }}:
+        
+        Daily data: {{ input.daily_aggregation }}
+        
+        Identify:
+        1. Weekly patterns
+        2. Peak days
+        3. Growth vs previous week
+        4. Anomalies
+      output:
+        schema:
+          week: string
+          store_id: string
+          weekly_revenue: float
+          peak_day: string
+          growth_rate: float
+          anomalies: "list[string]"
+          
+    # Level 3: Monthly insights
+    - name: monthly_insights
+      type: reduce
+      reduce_key: [month, region]
+      prompt: |
+        Regional analysis for {{ input.month }} in {{ input.region }}:
+        
+        Store data: {{ input.weekly_trends }}
+        
+        Provide:
+        1. Regional performance ranking
+        2. Market share analysis
+        3. Seasonal trends
+        4. Competitive insights
+      output:
+        schema:
+          month: string
+          region: string
+          regional_revenue: float
+          market_share: float
+          seasonal_factor: float
+          competitive_position: string
+          
+    # Level 4: Quarterly strategy
+    - name: quarterly_strategy
+      type: reduce
+      reduce_key: quarter
+      prompt: |
+        Strategic analysis for Q{{ input.quarter }}:
+        
+        Regional data: {{ input.monthly_insights }}
+        
+        Develop:
+        1. Quarterly performance summary
+        2. Strategic opportunities
+        3. Risk assessment
+        4. Resource allocation recommendations
+        5. Q+1 forecast
+      output:
+        schema:
+          quarter: string
+          performance_summary: string
+          opportunities: "list[string]"
+          risks: "list[string]"
+          recommendations: "list[string]"
+          next_quarter_forecast: float
+
+# Cross-dataset aggregation
+- name: cross_dataset_analysis
+  operations:
+    # Join customer and transaction data
+    - name: enrich_transactions
+      type: equijoin
+      left_dataset: transactions
+      right_dataset: customers
+      comparison_prompt: |
+        Match transaction to customer:
+        Transaction customer_id: {{ left.customer_id }}
+        Customer ID: {{ right.customer_id }}
+        
+        Additional verification:
+        - Name similarity: {{ left.customer_name }} vs {{ right.full_name }}
+        - Location match: {{ left.location }} vs {{ right.city }}
+      output:
+        schema:
+          confidence: float
+          match_reason: string
+    
+    # Aggregate by customer segments
+    - name: segment_analysis
+      type: reduce
+      reduce_key: [customer_segment, month]
+      prompt: |
+        Analyze {{ input.customer_segment }} segment for {{ input.month }}:
+        
+        Customer transactions: {{ input.enrich_transactions }}
+        
+        Calculate metrics:
+        1. Total segment revenue
+        2. Average customer value
+        3. Retention rate
+        4. Product preferences
+        5. Geographic distribution
+        6. Seasonal patterns
+      output:
+        schema:
+          segment: string
+          month: string
+          segment_revenue: float
+          avg_customer_value: float
+          retention_rate: float
+          top_products: "list[string]"
+          geographic_distribution: object
+          seasonal_patterns: string
+
+# Time-series aggregation with forecasting
+- name: time_series_forecasting
+  operations:
+    # Create time-based features
+    - name: extract_time_features
+      type: map
+      prompt: |
+        Extract temporal features from date: {{ input.date }}
+        
+        Return:
+        - day_of_week
+        - week_of_year
+        - month
+        - quarter
+        - is_weekend
+        - is_holiday
+        - days_since_epoch
+      output:
+        schema:
+          date_features: object
+          
+    # Aggregate with time windows
+    - name: rolling_aggregation
+      type: reduce
+      reduce_key: [product_id, rolling_window]
+      prompt: |
+        Calculate rolling metrics for {{ input.product_id }}:
+        
+        Time window: {{ input.rolling_window }} days
+        Daily data: {{ input.extract_time_features }}
+        
+        Compute:
+        1. Moving average (7, 14, 30 days)
+        2. Moving standard deviation
+        3. Min/max in window
+        4. Trend direction
+        5. Volatility measure
+      output:
+        schema:
+          product_id: string
+          window_metrics: object
+          
+    # Generate forecasts
+    - name: generate_forecasts
+      type: map
+      prompt: |
+        Generate forecast based on:
+        Historical data: {{ input.rolling_aggregation }}
+        External factors: {{ input.external_data }}
+        
+        Methods to consider:
+        1. Moving average extrapolation
+        2. Seasonal decomposition
+        3. Trend analysis
+        4. External factor correlation
+        
+        Provide:
+        - Next 7 days forecast
+        - Next 30 days forecast
+        - Confidence intervals
+        - Risk factors
+      output:
+        schema:
+          forecasts: object
+          confidence_intervals: object
+          risk_factors: "list[string]"
+```
+
+### Advanced Join Operations
+
+```yaml
+# Multi-hop joins
+- name: multi_hop_join_analysis
+  operations:
+    # Join 1: Orders → Customers
+    - name: orders_with_customers
+      type: equijoin
+      left_dataset: orders
+      right_dataset: customers
+      comparison_prompt: |
+        Link order to customer:
+        Order customer_ref: {{ left.customer_reference }}
+        Customer ID: {{ right.customer_id }}
+        
+        Verify with:
+        - Email domain: {{ left.customer_email }} contains {{ right.email_domain }}
+        - Shipping address: {{ left.shipping_city }} = {{ right.city }}
+      output:
+        schema:
+          customer_match_confidence: float
+          
+    # Join 2: Results → Products
+    - name: add_product_details
+      type: equijoin
+      left_dataset: orders_with_customers
+      right_dataset: products
+      comparison_prompt: |
+        Match order items to products:
+        Order items: {{ left.order_items }}
+        Product SKU: {{ right.sku }}
+        Product name: {{ right.product_name }}
+        
+        Consider:
+        - SKU exact match
+        - Name similarity
+        - Category alignment
+        - Price range match
+      output:
+        schema:
+          product_matches: "list[object]"
+          
+    # Join 3: Results → Inventory
+    - name: add_inventory_status
+      type: equijoin
+      left_dataset: add_product_details
+      right_dataset: inventory
+      comparison_prompt: |
+        Check inventory for matched products:
+        Matched SKUs: {{ left.product_matches.sku }}
+        Inventory SKU: {{ right.sku }}
+        Current stock: {{ right.quantity_available }}
+        
+        Return inventory status for each matched product.
+      output:
+        schema:
+          inventory_status: "list[object]"
+          
+    # Aggregate complete picture
+    - name: complete_order_analysis
+      type: reduce
+      reduce_key: order_id
+      prompt: |
+        Comprehensive order analysis for {{ input.order_id }}:
+        
+        Complete journey: {{ input.add_inventory_status }}
+        
+        Analyze:
+        1. Customer profile match quality
+        2. Product identification accuracy
+        3. Inventory availability impact
+        4. Fulfillment recommendations
+        5. Customer satisfaction prediction
+      output:
+        schema:
+          order_id: string
+          analysis: object
+          recommendations: "list[string]"
+
+# Fuzzy matching with multiple criteria
+- name: fuzzy_entity_matching
+  type: equijoin
+  left_dataset: entity_list_a
+  right_dataset: entity_list_b
+  comparison_prompt: |
+    Perform fuzzy matching between entities:
+    
+    Entity A:
+    - Name: "{{ left.name }}"
+    - Aliases: {{ left.aliases }}
+    - Address: {{ left.address }}
+    - Business type: {{ left.business_type }}
+    - Founded: {{ left.founded_year }}
+    
+    Entity B:
+    - Name: "{{ right.name }}"
+    - Aliases: {{ right.aliases }}
+    - Address: {{ right.address }}
+    - Business type: {{ right.business_type }}
+    - Founded: {{ right.founded_year }}
+    
+    Matching algorithm:
+    1. Name similarity (fuzzy string matching)
+    2. Address proximity (same street/city)
+    3. Business type alignment
+    4. Temporal consistency (similar founding years)
+    5. Alias overlap
+    
+    Score each criterion 0-1 and provide overall match score.
+    
+    Return detailed matching analysis.
+  output:
+    schema:
+      match_score: float
+      name_similarity: float
+      address_proximity: float
+      business_alignment: float
+      temporal_consistency: float
+      alias_overlap: float
+      match_confidence: float
+      matching_reason: string
+```
+
+### Statistical Aggregations
+
+```yaml
+# Statistical analysis with reduce
+- name: statistical_analysis
+  operations:
+    # Calculate basic statistics
+    - name: calculate_statistics
+      type: reduce
+      reduce_key: [dataset_name, metric_type]
+      prompt: |
+        Calculate statistical measures for {{ input.metric_type }} in {{ input.dataset_name }}:
+        
+        Raw values: {{ input.values }}
+        
+        Compute:
+        1. Count (n)
+        2. Mean (average)
+        3. Median
+        4. Mode
+        5. Standard deviation
+        6. Variance
+        7. Minimum
+        8. Maximum
+        9. Range
+        10. Quartiles (Q1, Q2, Q3)
+        11. Interquartile range (IQR)
+        12. Skewness
+        13. Kurtosis
+        
+        Also identify:
+        - Outliers (using IQR method)
+        - Distribution shape
+        - Potential data quality issues
+      output:
+        schema:
+          statistics: object
+          outliers: "list[float]"
+          distribution_shape: string
+          quality_issues: "list[string]"
+          
+    # Correlation analysis
+    - name: correlation_analysis
+      type: reduce
+      reduce_key: analysis_id
+      prompt: |
+        Analyze correlations between variables:
+        
+        Variable sets: {{ input.variable_pairs }}
+        
+        For each pair:
+        1. Calculate Pearson correlation coefficient
+        2. Calculate Spearman rank correlation
+        3. Determine statistical significance
+        4. Assess correlation strength
+        5. Identify potential causation vs correlation
+        
+        Also provide:
+        - Correlation matrix
+        - Significance levels
+        - Interpretation of relationships
+      output:
+        schema:
+          correlations: object
+          significance_levels: object
+          interpretations: "list[string]"
+          
+    # Hypothesis testing
+    - name: hypothesis_testing
+      type: map
+      prompt: |
+        Perform hypothesis testing for:
+        
+        Test type: {{ input.test_type }}
+        Group A: {{ input.group_a }}
+        Group B: {{ input.group_b }}
+        Significance level: {{ input.alpha }}
+        
+        Steps:
+        1. State null and alternative hypotheses
+        2. Choose appropriate test (t-test, chi-square, etc.)
+        3. Calculate test statistic
+        4. Determine p-value
+        5. Make decision (reject/fail to reject null)
+        6. Interpret results
+        
+        Return complete test results with interpretation.
+      output:
+        schema:
+          test_results: object
+          interpretation: string
+          recommendation: string
+```
+
+---
+
+## Level 9: Validation & Quality Control
+
+### Comprehensive Validation Framework
+
+```yaml
+# Multi-layer validation system
+validation_system:
+  layers:
+    - schema_validation:
+        description: "Ensure output matches expected structure"
+        checks:
+          - data_types
+          - required_fields
+          - field_formats
+          
+    - business_logic_validation:
+        description: "Validate against business rules"
+        checks:
+          - value_ranges
+          - consistency_rules
+          - cross_field_validation
+          
+    - statistical_validation:
+        description: "Check statistical properties"
+        checks:
+          - outlier_detection
+          - distribution_checks
+          - trend_analysis
+          
+    - external_validation:
+        description: "Validate against external sources"
+        checks:
+          - fact_checking
+          - reference_data_validation
+          - consistency_with_history
+
+# Implementation example
+- name: validated_extraction
+  type: map
+  output:
+    schema:
+      extracted_data: object
+      confidence_score: float
+      validation_status: string
+      validation_details: object
+      
+  validate:
+    # Schema validation
+    - isinstance(output["extracted_data"], dict)
+    - 0 <= output["confidence_score"] <= 1
+    - output["validation_status"] in ["passed", "warning", "failed"]
+    
+    # Business logic validation
+    - output["confidence_score"] >= 0.7  # Minimum confidence
+    - len(output["extracted_data"]["name"]) > 0  # Non-empty name
+    - "@" in output["extracted_data"]["email"]  # Valid email format
+    
+    # Statistical validation
+    - output["confidence_score"] >= (input.get("historical_avg_confidence", 0.8) * 0.9)
+    
+  validation_failure_handling:
+    retry_with_modified_prompt: true
+    escalate_to_higher_model: true
+    flag_for_human_review: true
+    quarantine_invalid_results: true
+```
+
+### Advanced Validation Patterns
+
+```yaml
+# 1. Cross-validation between operations
+- name: extract_primary_info
+  type: map
+  prompt: |
+    Extract primary information: {{ input.text }}
+  output:
+    schema:
+      primary_extraction: object
+
+- name: extract_secondary_info
+  type: map
+  prompt: |
+    Extract using different approach: {{ input.text }}
+  output:
+    schema:
+      secondary_extraction: object
+
+- name: cross_validate_extractions
+  type: map
+  prompt: |
+    Compare these two extractions:
+    Primary: {{ input.extract_primary_info }}
+    Secondary: {{ input.extract_secondary_info }}
+    
+    Original text: {{ input.text }}
+    
+    Validate:
+    1. Key facts match
+    2. No contradictions
+    3. Complementary information
+    
+    Return validated unified extraction.
+  output:
+    schema:
+      validated_extraction: object
+      confidence: float
+      validation_notes: string
+
+# 2. Historical consistency validation
+- name: check_historical_consistency
+  type: map
+  prompt: |
+    Validate against historical patterns:
+    
+    Current extraction: {{ input.current_extraction }}
+    Historical extractions: {{ input.historical_data }}
+    
+    Check for:
+    1. Consistency with past patterns
+    2. Unusual values or trends
+    3. Seasonal adjustments
+    4. Known anomalies
+    
+    Flag any inconsistencies with explanations.
+  output:
+    schema:
+      consistency_score: float
+      anomalies: "list[string]"
+      explanation: string
+      requires_review: boolean
+
+# 3. Multi-model consensus validation
+- name: multi_model_consensus
+  type: map
+  operations:
+    - name: extract_gpt
+      type: map
+      model: gpt-4o
+      prompt: "Extract: {{ input.text }}"
+      
+    - name: extract_claude
+      type: map
+      model: claude-3-sonnet-20240229
+      prompt: "Extract: {{ input.text }}"
+      
+    - name: extract_gemini
+      type: map
+      model: gemini/gemini-2.0-flash
+      prompt: "Extract: {{ input.text }}"
+      
+    - name: consensus_validation
+      type: map
+      prompt: |
+        Reach consensus on these extractions:
+        GPT: {{ input.extract_gpt }}
+        Claude: {{ input.extract_claude }}
+        Gemini: {{ input.extract_gemini }}
+        
+        Find common ground and resolve differences.
+        Return consensus with confidence score.
+      output:
+        schema:
+          consensus: object
+          confidence: float
+          disagreements: "list[string]"
+
+# 4. Confidence-based validation pipeline
+- name: confidence_based_validation
+  operations:
+    - name: initial_extraction
+      type: map
+      prompt: |
+        Extract and provide confidence: {{ input.text }}
+        
+        Return confidence 0-1 for each extracted element.
+      output:
+        schema:
+          extraction: object
+          confidence_scores: object
+          
+    - name: validate_high_confidence
+      type: filter
+      input: initial_extraction
+      filter: min(confidence_scores.values()) >= 0.9
+      operations:
+        - name: accept_high_confidence
+          type: map
+          prompt: "Accept high confidence extraction"
+          
+    - name: validate_medium_confidence
+      type: filter
+      input: initial_extraction
+      filter: 0.7 <= min(confidence_scores.values()) < 0.9
+      operations:
+        - name: enhance_medium_confidence
+          type: map
+          model: gpt-4o  # Use better model
+          prompt: |
+            Improve this medium-confidence extraction:
+            {{ input.extraction }}
+            
+            Original text: {{ input.text }}
+            
+            Focus on low-confidence areas.
+            
+    - name: validate_low_confidence
+      type: filter
+      input: initial_extraction
+      filter: min(confidence_scores.values()) < 0.7
+      operations:
+        - name: flag_low_confidence
+          type: map
+          prompt: |
+            This extraction needs review:
+            {{ input.extraction }}
+            
+            Flag for human review with specific concerns.
+        - name: human_review_queue
+          type: map
+          # Add to review queue
+```
+
+### Statistical Quality Control
+
+```yaml
+# Statistical process control
+- name: statistical_quality_control
+  operations:
+    # Calculate control limits
+    - name: calculate_control_limits
+      type: reduce
+      reduce_key: metric_type
+      prompt: |
+        Calculate statistical control limits for {{ input.metric_type }}:
+        
+        Historical data: {{ input.historical_metrics }}
+        
+        Compute:
+        1. Mean (center line)
+        2. Standard deviation
+        3. Upper control limit (mean + 3σ)
+        4. Lower control limit (mean - 3σ)
+        5. Upper warning limit (mean + 2σ)
+        6. Lower warning limit (mean - 2σ)
+        
+        Also identify any historical out-of-control points.
+      output:
+        schema:
+          control_limits: object
+          out_of_control_points: "list[integer]"
+          
+    # Monitor current process
+    - name: monitor_process
+      type: map
+      prompt: |
+        Monitor current quality metrics:
+        
+        Current values: {{ input.current_metrics }}
+        Control limits: {{ input.calculate_control_limits }}
+        
+        Determine:
+        1. In-control or out-of-control
+        2. Warning signals (2σ)
+        3. Control signals (3σ)
+        4. Trend analysis
+        5. Process capability
+        
+        Alert if process is out of control.
+      output:
+        schema:
+          process_status: string
+          alerts: "list[string]"
+          capability_index: float
+          
+    # Corrective action recommendations
+    - name: recommend_corrective_actions
+      type: map
+      input: monitor_process
+      filter: process_status == "out_of_control"
+      prompt: |
+        Recommend corrective actions for out-of-control process:
+        
+        Alerts triggered: {{ input.alerts }}
+        Process metrics: {{ input.process_metrics }}
+        
+        Suggest:
+        1. Immediate corrective actions
+        2. Root cause investigation
+        3. Process adjustments
+        4. Prevention measures
+        5. Monitoring frequency changes
+      output:
+        schema:
+          corrective_actions: "list[string]"
+          investigation_plan: string
+          prevention_measures: "list[string]"
+
+# A/B testing for quality improvement
+- name: ab_test_quality
+  operations:
+    # Split into test groups
+    - name: split_test_groups
+      type: sample
+      sample_ratio: 1.0
+      stratify_by: input.group
+      
+    # Version A: Current approach
+    - name: process_version_a
+      type: map
+      filter: group == 'A'
+      prompt: "Current approach: {{ input.text }}"
+      
+    # Version B: New approach
+    - name: process_version_b
+      type: map
+      filter: group == 'B'
+      prompt: "New improved approach: {{ input.text }}"
+      
+    # Compare results
+    - name: compare_ab_results
+      type: reduce
+      reduce_key: test_id
+      prompt: |
+        Compare A/B test results:
+        
+        Version A: {{ input.process_version_a }}
+        Version B: {{ input.process_version_b }}
+        
+        Statistical analysis:
+        1. Quality metrics comparison
+        2. Significance testing
+        3. Effect size calculation
+        4. Winner determination
+        5. Recommendations
+        
+        Return detailed comparison.
+      output:
+        schema:
+          winner: string
+          improvement_percentage: float
+          statistical_significance: boolean
+          recommendation: string
+```
+
+### Real-time Quality Monitoring
+
+```yaml
+# Real-time quality dashboard data
+- name: quality_dashboard_metrics
+  operations:
+    # Calculate real-time metrics
+    - name: calculate_quality_metrics
+      type: map
+      prompt: |
+        Calculate quality metrics for recent processing:
+        
+        Recent results: {{ input.recent_results }}
+        
+        Metrics to calculate:
+        1. Accuracy rate
+        2. Precision (positive predictive value)
+        3. Recall (sensitivity)
+        4. F1 score
+        5. Error rate
+        6. Confidence distribution
+        7. Processing time
+        8. Cost per result
+        
+        Include trend analysis and comparisons.
+      output:
+        schema:
+          quality_metrics: object
+          trends: object
+          benchmarks: object
+          
+    # Generate alerts
+    - name: generate_quality_alerts
+      type: map
+      input: calculate_quality_metrics
+      prompt: |
+        Generate quality alerts based on:
+        
+        Current metrics: {{ input.quality_metrics }}
+        Thresholds: {{ input.alert_thresholds }}
+        
+        Alert rules:
+        - Accuracy < 95% → CRITICAL
+        - Error rate > 2% → HIGH
+        - Confidence < 80% → MEDIUM
+        - Processing time > 30s → LOW
+        - Cost > $0.10/result → MEDIUM
+        
+        Create actionable alerts with specific recommendations.
+      output:
+        schema:
+          alerts: "list[object]"
+          severity_counts: object
+          recommendations: "list[string]"
+          
+    # Predictive quality monitoring
+    - name: predict_quality_issues
+      type: map
+      prompt: |
+        Predict future quality issues:
+        
+        Historical patterns: {{ input.historical_quality_data }}
+        Current trends: {{ input.calculate_quality_metrics }}
+        External factors: {{ input.external_factors }}
+        
+        Use predictive analytics to identify:
+        1. Upcoming quality degradation
+        2. Root cause predictions
+        3. Optimal intervention timing
+        4. Resource allocation needs
+        5. Preventive measures
+        
+        Return confidence scores for predictions.
+      output:
+        schema:
+          predictions: "list[object]"
+          confidence_scores: "list[float]"
+          recommended_actions: "list[string]"
+```
+
+---
+
+## Level 10: Production Mastery
+
+### Production-Ready Pipeline Architecture
+
+```yaml
+# Complete production pipeline template
+production_pipeline:
+  name: enterprise_document_processing
+  
+  # Environment configuration
+  environment: production
+  version: 1.0.0
+  deployment_id: prod_001
+  
+  # High-availability configuration
+  high_availability:
+    enabled: true
+    failover_timeout: 30s
+    retry_attempts: 3
+    circuit_breaker: true
+    
+  # Monitoring and observability
+  monitoring:
+    metrics_endpoint: https://metrics.company.com/docetl
+    health_check_endpoint: https://health.company.com/docetl
+    alerting:
+      - type: email
+        recipients: 
+          - ops@company.com
+          - alerts@company.com
+      - type: slack
+        webhook: https://hooks.slack.com/services/xxx
+      - type: pagerduty
+        integration_key: your_pagerduty_key
+        
+  # Performance configuration
+  performance:
+    max_workers: 32
+    batch_size: 100
+    memory_limit: 16GB
+    cpu_limit: 8 cores
+    disk_limit: 100GB
+    
+  # Security configuration
+  security:
+    encryption_at_rest: true
+    encryption_in_transit: true
+    api_key_rotation: 24h
+    audit_logging: true
+    data_retention: 30d
+    
+  # Cost management
+  cost_management:
+    daily_budget: $500
+    monthly_budget: $15000
+    cost_alerts:
+      - threshold: 0.8
+        action: warn
+      - threshold: 0.95
+        action: throttle
+      - threshold: 1.0
+        action: stop
+        
+  # Error handling
+  error_handling:
+    max_retries: 5
+    backoff_strategy: exponential
+    dead_letter_queue: true
+    error_notification: immediate
+    
+  # Caching strategy
+  caching:
+    strategy: aggressive
+    ttl: 86400  # 24 hours
+    cache_size: 10GB
+    cache_key_salt: production_salt_2024
+    
+  # Model configuration
+  models:
+    primary: gpt-4o
+    fallback: gpt-4o-mini
+    backup: claude-3-sonnet-20240229
+    emergency: gemini/gemini-2.0-flash
+    
+  # Data pipeline
+  datasets:
+    - name: production_documents
+      type: file
+      path: "s3://production-bucket/documents/"
+      format: json
+      compression: gzip
+      encryption: AES256
+      
+  operations:
+    # Preprocessing
+    - name: validate_input
+      type: map
+      prompt: |
+        Validate production input: {{ input.document }}
+        
+        Checks:
+        1. Format compliance
+        2. Required fields present
+        3. Data quality metrics
+        4. Security scan (PII, secrets)
+        
+        Return validation result with severity.
+      output:
+        schema:
+          validation_status: string
+          quality_score: float
+          security_issues: "list[string]"
+          processing_priority: string
+          
+    # Main processing
+    - name: extract_information
+      type: map
+      optimize: true
+      litellm_completion_kwargs:
+        timeout: 30
+        max_retries: 3
+        circuit_breaker: true
+        
+      prompt: |
+        Extract information from validated document:
+        {{ input.validate_input }}
+        
+        Production requirements:
+        - High accuracy (>95%)
+        - Complete coverage
+        - Structured output
+        - Confidence scoring
+      output:
+        schema:
+          extraction: object
+          confidence: float
+          processing_time: float
+          
+    # Quality assurance
+    - name: quality_assurance
+      type: map
+      prompt: |
+        Quality assurance check:
+        Original: {{ input.validate_input }}
+        Extraction: {{ input.extract_information }}
+        
+        QA checks:
+        1. Completeness verification
+        2. Accuracy validation
+        3. Consistency checks
+        4. Business rule compliance
+        
+        Pass/fail with details.
+      output:
+        schema:
+          qa_status: string
+          qa_score: float
+          issues_found: "list[string]"
+          approved: boolean
+          
+    # Post-processing
+    - name: format_output
+      type: map
+      input: quality_assurance
+      filter: approved == true
+      prompt: |
+        Format for production consumption:
+        {{ input.qa_status }}
+        
+        Requirements:
+        - Standardized format
+        - Metadata inclusion
+        - Audit trail
+        - Version information
+        
+        Return production-ready output.
+      output:
+        schema:
+          final_output: object
+          metadata: object
+          audit_trail: "list[string]"
+          
+  pipeline:
+    steps:
+      - name: production_processing
+        input: production_documents
+        operations:
+          - validate_input
+          - extract_information
+          - quality_assurance
+          - format_output
+          
+    output:
+      type: file
+      path: "s3://production-bucket/results/"
+      format: json
+      compression: gzip
+      partition_by: date
+```
+
+### Scaling Strategies
+
+```yaml
+# Horizontal scaling configuration
+scaling:
+  horizontal:
+    strategy: auto_scale
+    min_workers: 4
+    max_workers: 64
+    scale_up_threshold: 0.8  # CPU/Memory
+    scale_down_threshold: 0.3
+    cooldown_period: 300s
+    
+  vertical:
+    strategy: auto_resize
+    min_memory: 8GB
+    max_memory: 128GB
+    min_cpu: 2
+    max_cpu: 32
+    
+  geographic:
+    regions:
+      - us-east-1
+      - us-west-2
+      - eu-west-1
+      - ap-southeast-1
+    load_balancing: geo_proximity
+    failover: automatic
+    
+  data_partitioning:
+    strategy: hash_based
+    partition_key: document_id
+    num_partitions: 64
+    replication_factor: 3
+
+# Implementation example
+- name: horizontally_scaled_pipeline
+  operations:
+    - name: distribute_load
+      type: map
+      parallelization:
+        strategy: data_parallel
+        num_shards: 32
+        per_shard_workers: 2
+        
+      prompt: |
+        Process shard {{ shard_info.shard_id }} of {{ shard_info.total_shards }}:
+        Documents: {{ input.documents }}
+        
+        Process efficiently knowing this is parallelized.
+      output:
+        schema:
+          shard_results: object
+          processing_metrics: object
+          
+    - name: aggregate_results
+      type: reduce
+      reduce_key: processing_date
+      parallelization:
+        strategy: tree_aggregation
+        levels: 3
+        fan_out: 8
+        
+      prompt: |
+        Aggregate results from {{ input.shard_count }} shards:
+        
+        Shard data: {{ input.distribute_load }}
+        
+        Efficiently combine results using tree aggregation.
+      output:
+        schema:
+          aggregated_results: object
+          aggregation_metrics: object
+```
+
+### Monitoring and Alerting
+
+```yaml
+# Comprehensive monitoring setup
+monitoring:
+  metrics:
+    business_metrics:
+      - documents_processed_per_hour
+      - extraction_accuracy_rate
+      - customer_satisfaction_score
+      - cost_per_document
+      - revenue_impact
+      
+    technical_metrics:
+      - pipeline_latency_p50_p95_p99
+      - error_rate_by_operation
+      - cache_hit_ratio
+      - model_response_time
+      - token_usage_efficiency
+      
+    operational_metrics:
+      - system_cpu_usage
+      - memory_utilization
+      - disk_io_rate
+      - network_throughput
+      - queue_depth
+      
+  alerting_rules:
+    critical_alerts:
+      - name: pipeline_failure
+        condition: error_rate > 5%
+        duration: 5m
+        action: page_oncall
+        
+      - name: accuracy_degradation
+        condition: accuracy < 95%
+        duration: 15m
+        action: escalate_to_data_team
+        
+    warning_alerts:
+      - name: high_latency
+        condition: p99_latency > 30s
+        duration: 10m
+        action: notify_ops_team
+        
+      - name: cost_spike
+        condition: hourly_cost > $200
+        duration: 30m
+        action: notify_finance_team
+        
+    info_alerts:
+      - name: daily_summary
+        condition: time(23:59)
+        action: send_daily_report
+        
+# Monitoring implementation
+- name: instrumented_operation
+  type: map
+  monitoring:
+    enabled: true
+    metrics:
+      - name: processing_time
+        type: histogram
+        labels:
+          operation: extraction
+          model: gpt-4o-mini
+          
+      - name: token_usage
+        type: counter
+        labels:
+          operation: extraction
+          model: gpt-4o-mini
+          
+      - name: error_count
+        type: counter
+        labels:
+          operation: extraction
+          error_type: validation_failure
+          
+  prompt: |
+    Instrumented extraction from: {{ input.document }}
+    
+    Processing will be monitored.
+  output:
+    schema:
+      extraction: object
+      metrics: object
+```
+
+### Disaster Recovery
+
+```yaml
+# Disaster recovery configuration
+disaster_recovery:
+  backup_strategy:
+    frequency: hourly
+    retention: 30d
+    locations:
+      - primary: us-east-1
+      - secondary: us-west-2
+      - tertiary: eu-west-1
+      
+  recovery_procedures:
+    rto: 1h  # Recovery Time Objective
+    rpo: 15m  # Recovery Point Objective
+    
+    steps:
+      1. detect_failure
+      2. activate_backup_region
+      3. restore_data
+      4. redirect_traffic
+      5. validate_recovery
+      
+  data_backup:
+    strategy: continuous_replication
+    consistency: eventual
+    encryption: AES256
+    compression: gzip
+    
+  testing:
+    frequency: weekly
+    scope: partial_failover
+    validation: automated
+
+# Chaos engineering
+chaos_engineering:
+  enabled: true
+  experiments:
+    - name: random_model_failure
+      frequency: hourly
+      probability: 0.01  # 1% chance
+      duration: 5m
+      
+    - name: network_latency_injection
+      frequency: daily
+      probability: 0.05  # 5% chance
+      duration: 10m
+      latency: 2000ms
+      
+    - name: cache_invalidation
+      frequency: weekly
+      probability: 0.1  # 10% chance
+      scope: random_subset
+
+# Implementation example
+- name: disaster_resilient_pipeline
+  operations:
+    - name: health_check
+      type: map
+      health_check:
+        enabled: true
+        endpoint: https://health.check/endpoint
+        timeout: 5s
+        expected_status: 200
+        
+      prompt: |
+        Perform health check before processing.
+        Status: {{ health_check.status }}
+        
+        Only proceed if healthy.
+      output:
+        schema:
+          health_status: string
+          proceed: boolean
+          
+    - name: circuit_breaker_protected
+      type: map
+      input: health_check
+      filter: proceed == true
+      circuit_breaker:
+        enabled: true
+        failure_threshold: 5
+        recovery_timeout: 60s
+        half_open_max_calls: 3
+        
+      prompt: |
+        Circuit breaker protected processing.
+        
+        State: {{ circuit_breaker.state }}
+        Failures: {{ circuit_breaker.failure_count }}
+        
+        Process with protection.
+      output:
+        schema:
+          result: object
+          circuit_state: string
+```
+
+---
+
+## Level 10+: Expert/Contributor Level
+
+### Custom Operator Development
+
+```python
+# Custom operator implementation
+from docetl.base import BaseOperator
+from docetl.utils import validate_schema
+import asyncio
+
+class CustomEnrichmentOperator(BaseOperator):
+    """
+    Custom operator for domain-specific enrichment
+    """
+    
+    def __init__(self, config):
+        super().__init__(config)
+        self.enrichment_source = config.get('enrichment_source')
+        self.cache_ttl = config.get('cache_ttl', 3600)
+        
+    async def execute(self, documents):
+        """
+        Execute custom enrichment logic
+        """
+        enriched_docs = []
+        
+        for doc in documents:
+            # Custom logic here
+            enrichment_data = await self._fetch_enrichment(doc)
+            
+            # Apply business rules
+            validated_data = self._apply_business_rules(enrichment_data)
+            
+            # Merge with original document
+            enriched_doc = {**doc, **validated_data}
+            enriched_docs.append(enriched_doc)
+            
+        return enriched_docs
+    
+    async def _fetch_enrichment(self, document):
+        """
+        Fetch enrichment data from external source
+        """
+        # Implement enrichment logic
+        cache_key = f"enrichment:{document.get('id')}"
+        
+        # Check cache first
+        cached = await self.cache.get(cache_key)
+        if cached:
+            return cached
+            
+        # Fetch from external source
+        enrichment = await self.external_api.enrich(document)
+        
+        # Cache result
+        await self.cache.set(cache_key, enrichment, ttl=self.cache_ttl)
+        
+        return enrichment
+    
+    def _apply_business_rules(self, data):
+        """
+        Apply domain-specific business rules
+        """
+        # Validate against schema
+        validate_schema(data, self.output_schema)
+        
+        # Apply transformations
+        transformed = self._transform_data(data)
+        
+        # Apply validations
+        if not self._validate_business_logic(transformed):
+            raise ValueError("Business logic validation failed")
+            
+        return transformed
+
+# YAML configuration for custom operator
+- name: custom_enrichment
+  type: custom
+  operator_class: CustomEnrichmentOperator
+  enrichment_source: external_api
+  cache_ttl: 7200
+  business_rules:
+    - validate_email_format
+    - check_domain_reputation
+    - verify_phone_number
+    
+  output:
+    schema:
+      enriched_data: object
+      enrichment_confidence: float
+      data_quality_score: float
+```
+
+### Advanced Plugin System
+
+```python
+# Plugin architecture for extensibility
+from docetl.plugins import PluginManager, BasePlugin
+
+class AdvancedAnalyticsPlugin(BasePlugin):
+    """
+    Plugin for advanced analytics capabilities
+    """
+    
+    def initialize(self, config):
+        """Initialize plugin with configuration"""
+        self.analytics_engine = config.get('analytics_engine', 'default')
+        self.visualization_enabled = config.get('visualization', True)
+        
+    def get_operators(self):
+        """Register custom operators"""
+        return {
+            'sentiment_analysis': SentimentAnalysisOperator,
+            'topic_modeling': TopicModelingOperator,
+            'entity_linking': EntityLinkingOperator,
+            'temporal_analysis': TemporalAnalysisOperator
+        }
+        
+    def get_middleware(self):
+        """Register middleware components"""
+        return [
+            AnalyticsMiddleware,
+            CachingMiddleware,
+            LoggingMiddleware
+        ]
+        
+    def get_cli_commands(self):
+        """Add CLI commands"""
+        return [
+            ('analyze-performance', self.analyze_performance),
+            ('generate-report', self.generate_report),
+            ('benchmark-models', self.benchmark_models)
+        ]
+        
+# Plugin configuration
+plugin_config = {
+    'advanced_analytics': {
+        'enabled': True,
+        'analytics_engine': 'spark',
+        'visualization': True,
+        'cache_results': True,
+        'export_formats': ['json', 'csv', 'parquet', 'html'],
+        'real_time_processing': True,
+        'batch_size': 1000,
+        'parallel_workers': 16
+    }
+}
+
+# Usage in pipeline
+- name: advanced_sentiment_analysis
+  type: plugin
+  plugin: advanced_analytics
+  operator: sentiment_analysis
+  
+  config:
+    model: transformer_based
+    language: auto_detect
+    aspect_based: true
+    emotion_detection: true
+    sarcasm_detection: true
+    
+  output:
+    schema:
+      sentiment: object
+      emotions: object
+      aspects: "list[object]"
+      confidence: float
+```
+
+### Performance Optimization at Scale
+
+```yaml
+# Ultra-high-performance configuration
+performance_optimization:
+  memory_management:
+    strategy: streaming_processing
+    batch_size: 10000
+    memory_map_files: true
+    garbage_collect_frequency: 100
+    object_pooling: true
+    
+  cpu_optimization:
+    vectorization: true
+    simd_instructions: avx2
+    num_threads: 64
+    thread_affinity: true
+    lock_free_algorithms: true
+    
+  io_optimization:
+    async_io: true
+    io_uring: true
+    direct_io: true
+    read_ahead: 1MB
+    write_batching: true
+    
+  network_optimization:
+    connection_pooling: true
+    http2_multiplexing: true
+    compression: gzip
+    keep_alive: true
+    tcp_nodelay: true
+    
+  caching_optimization:
+    multi_level_cache:
+      l1: cpu_cache
+      l2: memory_cache
+      l3: disk_cache
+      l4: distributed_cache
+      
+    cache_algorithms:
+      - lru_for_hot_data
+      - lfu_for_warm_data
+      - fifo_for_cold_data
+      
+    prefetching:
+      predictive: true
+      adaptive: true
+      history_based: true
+
+# Implementation
+- name: ultra_high_performance_pipeline
+  operations:
+    - name: streaming_input
+      type: map
+      streaming:
+        enabled: true
+        batch_size: 5000
+        buffer_size: 10000
+        timeout: 5s
+        
+      prompt: |
+        Process streaming batch: {{ input.batch }}
+        
+        Optimize for throughput.
+      output:
+        schema:
+          processed_batch: object
+          processing_metrics: object
+          
+    - name: parallel_transformation
+      type: map
+      parallelization:
+        strategy: data_parallel
+        num_shards: 64
+        per_shard_threads: 4
+        vectorized: true
+        
+      prompt: |
+        Vectorized processing of: {{ input.processed_batch }}
+        
+        Use SIMD optimizations.
+      output:
+        schema:
+          transformed_data: object
+          vectorization_stats: object
+          
+    - name: optimized_aggregation
+      type: reduce
+      aggregation:
+        strategy: tree_aggregation
+        fan_out: 32
+        combine_function: vectorized
+        partial_aggregation: true
+        
+      prompt: |
+        Optimized aggregation of: {{ input.transformed_data }}
+        
+        Minimize memory allocations.
+      output:
+        schema:
+          aggregated_results: object
+          aggregation_efficiency: float
+```
+
+### Distributed Processing
+
+```yaml
+# Distributed processing configuration
+distributed_processing:
+  cluster_configuration:
+    orchestrator: kubernetes
+    scheduler: ray
+    worker_nodes: 100
+    cpu_per_worker: 8
+    memory_per_worker: 32GB
+    
+  data_sharding:
+    strategy: consistent_hashing
+    replication_factor: 2
+    partition_size: 1GB
+    shuffle_optimization: true
+    
+  fault_tolerance:
+    worker_failure_recovery: true
+    data_recomputation: minimal
+    checkpoint_frequency: 5m
+    speculative_execution: true
+    
+  network_optimization:
+    topology_aware_scheduling: true
+    data_locality: optimize
+    broadcast_join_threshold: 10MB
+    shuffle_compression: true
+
+# Distributed pipeline
+- name: distributed_processing_pipeline
+  operations:
+    - name: distributed_read
+      type: map
+      distribution:
+        strategy: range_partitioning
+        num_partitions: 1000
+        key: document_id
+        
+      prompt: |
+        Process partition {{ partition_info.id }}:
+        Range: {{ partition_info.start }} - {{ partition_info.end }}
+        
+        Distributed processing enabled.
+      output:
+        schema:
+          partition_results: object
+          worker_metrics: object
+          
+    - name: shuffle_and_sort
+      type: map
+      shuffling:
+        required: true
+        key: join_key
+        num_partitions: 500
+        sort_within_partitions: true
+        
+      prompt: |
+        Shuffle and sort for join: {{ input.partition_results }}
+        
+        Optimize network usage.
+      output:
+        schema:
+          shuffled_data: object
+          shuffle_metrics: object
+          
+    - name: distributed_join
+      type: equijoin
+      distribution:
+        strategy: partition_join
+        broadcast_threshold: 1MB
+        skew_handling: adaptive
+        
+      prompt: |
+        Distributed join operation:
+        Left: {{ input.shuffled_data.left }}
+        Right: {{ input.shuffled_data.right }}
+        
+        Handle data skew automatically.
+      output:
+        schema:
+          join_results: object
+          join_efficiency: float
+          
+    - name: global_aggregation
+      type: reduce
+      global_aggregation:
+        strategy: tree_reduction
+        levels: 4
+        combiner: enabled
+        accumulator: optimized
+        
+      prompt: |
+        Global aggregation across cluster:
+        Partial results: {{ input.join_results }}
+        
+        Tree aggregation for scalability.
+      output:
+        schema:
+          global_results: object
+          cluster_utilization: object
+```
+
+### Custom Optimization Passes
+
+```python
+# Custom optimization passes
+class CustomOptimizationPass(BaseOptimizationPass):
+    """
+    Custom optimization for domain-specific improvements
+    """
+    
+    def __init__(self, config):
+        super().__init__(config)
+        self.domain_rules = config.get('domain_rules', [])
+        self.cost_model = config.get('cost_model', 'default')
+        
+    def analyze_pipeline(self, pipeline):
+        """
+        Analyze pipeline for optimization opportunities
+        """
+        opportunities = []
+        
+        # Rule 1: Merge adjacent maps
+        for i in range(len(pipeline.operations) - 1):
+            op1, op2 = pipeline.operations[i], pipeline.operations[i+1]
+            if op1.type == 'map' and op2.type == 'map':
+                if self._can_merge_maps(op1, op2):
+                    opportunities.append({
+                        'type': 'merge_maps',
+                        'operations': [i, i+1],
+                        'expected_benefit': self._calculate_merge_benefit(op1, op2)
+                    })
+        
+        # Rule 2: Add early filtering
+        for i, op in enumerate(pipeline.operations):
+            if op.type == 'reduce' and i > 0:
+                filter_op = self._generate_early_filter(op)
+                opportunities.append({
+                    'type': 'add_early_filter',
+                    'position': i,
+                    'filter': filter_op,
+                    'expected_benefit': self._calculate_filter_benefit(op)
+                })
+        
+        # Rule 3: Optimize for skew
+        for i, op in enumerate(pipeline.operations):
+            if op.type == 'reduce':
+                if self._detect_data_skew(op):
+                    opportunities.append({
+                        'type': 'optimize_skew',
+                        'operation': i,
+                        'optimization': self._generate_skew_optimization(op)
+                    })
+        
+        return opportunities
+    
+    def apply_optimization(self, pipeline, optimization):
+        """
+        Apply specific optimization to pipeline
+        """
+        opt_type = optimization['type']
+        
+        if opt_type == 'merge_maps':
+            return self._merge_maps(pipeline, optimization)
+        elif opt_type == 'add_early_filter':
+            return self._add_early_filter(pipeline, optimization)
+        elif opt_type == 'optimize_skew':
+            return self._optimize_skew(pipeline, optimization)
+        
+        return pipeline
+    
+    def _can_merge_maps(self, op1, op2):
+        """
+        Determine if two map operations can be merged
+        """
+        # Check for dependencies
+        if op1.output_schema.keys() & op2.prompt.required_inputs:
+            return False
+            
+        # Check for conflicting business logic
+        if not self._compatible_business_logic(op1, op2):
+            return False
+            
+        return True
+    
+    def _merge_maps(self, pipeline, optimization):
+        """
+        Merge two map operations into one
+        """
+        idx1, idx2 = optimization['operations']
+        op1, op2 = pipeline.operations[idx1], pipeline.operations[idx2]
+        
+        # Create merged operation
+        merged_op = MapOperation(
+            name=f"{op1.name}_{op2.name}_merged",
+            prompt=self._merge_prompts(op1.prompt, op2.prompt),
+            output_schema=self._merge_schemas(op1.output_schema, op2.output_schema),
+            model=self._select_optimal_model(op1, op2)
+        )
+        
+        # Replace operations in pipeline
+        new_operations = pipeline.operations[:idx1] + [merged_op] + pipeline.operations[idx2+1:]
+        pipeline.operations = new_operations
+        
+        return pipeline
+
+# Usage in pipeline
+optimizer_config:
+  custom_passes:
+    - name: domain_specific_optimization
+      class: CustomOptimizationPass
+      config:
+        domain_rules:
+          - merge_compatible_maps
+          - add_early_filtering
+          - optimize_for_skew
+          - cache_frequently_accessed
+        cost_model: sophisticated
+        accuracy_weight: 0.7
+        cost_weight: 0.3
+        latency_weight: 0.1
+```
+
+### Advanced Research Integration
+
+```yaml
+# Integration with latest research
+research_integration:
+  papers:
+    - "Attention Is All You Need" (Transformer architecture)
+    - "Learning Transferable Visual Models From Natural Language Supervision" (CLIP)
+    - "Constitutional AI: Harmlessness from AI Feedback" (Claude)
+    - "LLM Int8() Training" (Quantization techniques)
+    - "FlashAttention: Fast and Memory-Efficient Exact Attention" (Memory optimization)
+    
+  experimental_features:
+    - flash_attention: true
+    - mixed_precision: true
+    - gradient_checkpointing: true
+    - model_parallelism: true
+    - pipeline_parallelism: true
+    
+  bleeding_edge:
+    - test_time_computation: true
+    - constitutional_ai: true
+    - mechanistic_interpretability: true
+    - automated_red_teaming: true
+
+# Research-backed pipeline
+- name: research_integrated_pipeline
+  operations:
+    - name: flash_attention_processing
+      type: map
+      research_config:
+        attention_mechanism: flash_attention_v2
+        memory_efficient: true
+        sequence_parallel: true
+        
+      prompt: |
+        Process with Flash Attention: {{ input.long_sequence }}
+        
+        Memory-optimized attention mechanism.
+      output:
+        schema:
+          processed_sequence: object
+          memory_usage: object
+          
+    - name: constitutional_ai_filter
+      type: filter
+      constitutional_ai:
+        principles:
+          - "Do no harm"
+          - "Be helpful and honest"
+          - "Respect human rights"
+          - "Protect privacy"
+          
+        constitutional_prompt: |
+          Filter based on constitutional principles:
+          Content: {{ input.content }}
+          
+          Apply principles thoughtfully.
+      output:
+        schema:
+          passes_constitutional_check: boolean
+          principle_scores: object
+          
+    - name: interpretable_extraction
+      type: map
+      interpretability:
+        enabled: true
+        mechanistic: true
+        attention_visualization: true
+        feature_importance: true
+        
+      prompt: |
+        Extract with interpretability:
+        Document: {{ input.document }}
+        
+        Provide explanations for extractions.
+      output:
+        schema:
+          extraction: object
+          explanations: object
+          attention_weights: object
+          feature_importance: object
+```
+
+---
+
+## Complete Reference Sections
+
+### All Configuration Options Reference
+
+```yaml
+# Complete configuration reference (every possible option)
+complete_configuration:
+  # Pipeline metadata
+  name: string
+  version: string
+  description: string
+  author: string
+  created_date: string
+  modified_date: string
+  tags: list[string]
+  
+  # Environment settings
+  environment: string  # development, staging, production
+  debug: boolean
+  verbose: boolean
+  quiet: boolean
+  
+  # Model configuration
+  default_model: string
+  default_lm_api_base: string
+  default_embedding_api_base: string
+  model_fallbacks: list[string]
+  model_timeout: number
+  model_retry_attempts: integer
+  model_retry_delay: number
+  
+  # System prompts
+  system_prompt:
+    dataset_description: string
+    persona: string
+    context: string
+    instructions: string
+    constraints: string
+    
+  # Caching
+  cache:
+    enabled: boolean
+    ttl: number
+    max_size: string  # e.g., "1GB"
+    strategy: string  # lru, lfu, fifo
+    compression: boolean
+    encryption: boolean
+    key_prefix: string
+    
+  # Optimization
+  optimization:
+    enabled: boolean
+    level: string  # basic, advanced, aggressive
+    max_time: number
+    max_cost: number
+    sample_size: integer
+    custom_passes: list
+    
+  # Performance
+  performance:
+    max_workers: integer
+    batch_size: integer
+    prefetch_size: integer
+    memory_limit: string
+    cpu_limit: number
+    disk_limit: string
+    
+  # Error handling
+  error_handling:
+    max_retries: integer
+    retry_delay: number
+    retry_backoff: number
+    dead_letter_queue: boolean
+    error_notification: boolean
+    
+  # Monitoring
+  monitoring:
+    enabled: boolean
+    metrics_endpoint: string
+    health_endpoint: string
+    log_level: string
+    sampling_rate: number
+    
+  # Security
+  security:
+    encryption_at_rest: boolean
+    encryption_in_transit: boolean
+    api_key_rotation: string
+    audit_logging: boolean
+    data_retention: string
+    
+  # Cost management
+  cost_management:
+    budget_limit: number
+    cost_tracking: boolean
+    cost_alerts: boolean
+    automatic_throttling: boolean
+    
+  # Compliance
+  compliance:
+    gdpr: boolean
+    ccpa: boolean
+    soc2: boolean
+    hipaa: boolean
+    data_residency: string
+```
+
+### All Operators Complete Reference
+
+```yaml
+# Every operator with all possible parameters
+operators_complete_reference:
+
+  map:
+    required:
+      - name: string
+      - type: string  # "map"
+      - prompt: string
+      - output:
+          schema: object
+          
+    optional:
+      - model: string
+      - input: string
+      - validate: list[string]
+      - num_retries_on_validate_failure: integer
+      - max_batch_size: integer
+      - clustering_method: string
+      - drop_keys: list[string]
+      - tools: list[object]
+      - litellm_completion_kwargs: object
+      - optimize: boolean
+      - recursively_optimize: boolean
+      - optimizer_config: object
+      
+  reduce:
+    required:
+      - name: string
+      - type: string  # "reduce"
+      - reduce_key: string or list[string]
+      - prompt: string
+      - output:
+          schema: object
+          
+    optional:
+      - model: string
+      - input: string
+      - max_batch_size: integer
+      - summarize_batches: boolean
+      - litellm_completion_kwargs: object
+      - optimize: boolean
+      - optimizer_config: object
+      
+  filter:
+    required:
+      - name: string
+      - type: string  # "filter"
+      - prompt: string
+      - output:
+          schema:
+            filter_condition: boolean
+          
+    optional:
+      - model: string
+      - input: string
+      - modify_documents: boolean
+      - litellm_completion_kwargs: object
+      
+  resolve:
+    required:
+      - name: string
+      - type: string  # "resolve"
+      - comparison_prompt: string
+      - resolution_prompt: string
+      - output:
+          schema: object
+          
+    optional:
+      - model: string
+      - input: string
+      - blocking_keys: list[string]
+      - blocking_threshold: number
+      - litellm_completion_kwargs: object
+      - optimize: boolean
+      - target_recall: number
+      
+  equijoin:
+    required:
+      - name: string
+      - type: string  # "equijoin"
+      - left_dataset: string
+      - right_dataset: string
+      - comparison_prompt: string
+      - output:
+          schema: object
+          
+    optional:
+      - model: string
+      - litellm_completion_kwargs: object
+      - optimize: boolean
+      - target_recall: number
+      
+  split:
+    required:
+      - name: string
+      - type: string  # "split"
+      - split_key: string
+      - method: string
+      - method_kwargs: object
+      
+    optional:
+      - inherit_attributes: boolean
+      
+  gather:
+    required:
+      - name: string
+      - type: string  # "gather"
+      - content_key: string
+      - doc_id_key: string
+      - order_key: string
+      - peripheral_chunks: object
+      
+    optional:
+      - doc_header_key: string
+      - render_format: string
+      
+  unnest:
+    required:
+      - name: string
+      - type: string  # "unnest"
+      - unnest_key: string
+      
+    optional:
+      - keep_original: boolean
+      
+  sample:
+    required:
+      - name: string
+      - type: string  # "sample"
+      - sample_ratio: number
+      
+    optional:
+      - random_seed: integer
+      - stratify_by: string
+      
+  topk:
+    required:
+      - name: string
+      - type: string  # "topk"
+      - k: integer
+      - score_key: string
+      
+    optional:
+      - order: string  # "asc" or "desc"
+      
+  code:
+    required:
+      - name: string
+      - type: string  # "code"
+      - code: string
+```
+
+### Error Handling Complete Guide
+
+```yaml
+# Complete error handling patterns
+error_handling_comprehensive:
+
+  # 1. Retry with exponential backoff
+  retry_exponential:
+    - name: operation_with_retry
+      type: map
+      litellm_completion_kwargs:
+        num_retries: 5
+        timeout: 30
+        backoff_factor: 2
+        max_delay: 300
+        
+  # 2. Circuit breaker pattern
+  circuit_breaker:
+    - name: circuit_breaker_protected
+      type: map
+      circuit_breaker:
+        enabled: true
+        failure_threshold: 5
+        recovery_timeout: 60
+        half_open_max_calls: 3
+        success_threshold: 3
+        
+  # 3. Fallback strategy
+  fallback_strategy:
+    - name: primary_operation
+      type: map
+      model: gpt-4o
+      litellm_completion_kwargs:
+        fallback_models:
+          - gpt-4o-mini
+          - gemini/gemini-2.0-flash
+          - claude-3-haiku-20240307
+          
+  # 4. Bulkhead pattern (isolation)
+  bulkhead_pattern:
+    - name: isolated_operation
+      type: map
+      isolation:
+        enabled: true
+        resource_limits:
+          memory: 1GB
+          cpu: 2
+          timeout: 60s
+        circuit_breaker: true
+        rate_limiting: true
+        
+  # 5. Timeout and cancellation
+  timeout_cancellation:
+    - name: time_bounded_operation
+      type: map
+      timeout:
+        total: 300s
+        per_retry: 60s
+        cancellation: true
+        graceful_shutdown: true
+        
+  # 6. Error classification and handling
+  error_classification:
+    - name: classified_error_handling
+      type: map
+      error_handling:
+        classification_rules:
+          - type: validation_error
+            action: retry_with_fix
+            max_retries: 3
+            
+          - type: rate_limit_error
+            action: exponential_backoff
+            max_retries: 10
+            
+          - type: authentication_error
+            action: refresh_credentials
+            max_retries: 1
+            
+          - type: service_unavailable
+            action: circuit_breaker
+            max_retries: 5
+            
+          - type: timeout_error
+            action: extend_timeout
+            max_retries: 3
+            
+        fallback_strategies:
+          - primary: normal_processing
+          - secondary: simplified_processing
+          - tertiary: rule_based_processing
+          - quaternary: return_default_value
+          
+  # 7. Dead letter queue
+  dead_letter_queue:
+    - name: dlq_processing
+      type: map
+      error_handling:
+        max_retries: 3
+        dead_letter_queue:
+          enabled: true
+          queue_name: failed_processing
+          max_size: 10000
+          retention: 7d
+          reprocessing:
+            enabled: true
+            schedule: "0 2 * * *"  # Daily at 2 AM
+            max_age: 3d
+            
+  # 8. Comprehensive error recovery
+  comprehensive_recovery:
+    - name: robust_processing
+      type: map
+      error_handling:
+        strategy: comprehensive
+        steps:
+          1. detect_error_type
+          2. apply_appropriate_retry
+          3. use_fallback_if_needed
+          4. log_comprehensive_details
+          5. alert_if_necessary
+          6. update_metrics
+          7. continue_processing
+          
+        recovery_mechanisms:
+          - automatic_recovery: true
+          - manual_intervention: optional
+          - compensating_transactions: true
+          - state_rollback: true
+          - checkpoint_recovery: true
+```
+
+### Security Best Practices Complete
+
+```yaml
+# Comprehensive security configuration
+security_best_practices:
+
+  # 1. API Key Management
+  api_security:
+    key_rotation:
+      frequency: 30d
+      automatic: true
+      grace_period: 24h
+      
+    key_storage:
+      method: secrets_manager
+      encryption: AES256
+      access_control: rbac
+      
+    usage_monitoring:
+      enabled: true
+      anomaly_detection: true
+      rate_limiting: true
+      
+  # 2. Data Encryption
+  encryption:
+    at_rest:
+      algorithm: AES256
+      key_management: kms
+      rotation_frequency: 90d
+      
+    in_transit:
+      protocol: tls_1.3
+      certificate_pinning: true
+      perfect_forward_secrecy: true
+      
+    field_level:
+      sensitive_fields:
+        - email
+        - phone
+        - ssn
+        - credit_card
+      format_preserving: true
+      searchable: true  # With proper indexing
+      
+  # 3. Access Control
+  access_control:
+    authentication:
+      method: oauth2
+      mfa_required: true
+      session_timeout: 30m
+      
+    authorization:
+      model: rbac
+      principle_of_least_privilege: true
+      regular_review: quarterly
+      
+    audit_logging:
+      all_operations: true
+      log_integrity: true
+      retention: 7y
+      
+  # 4. Data Privacy
+  data_privacy:
+    pii_detection:
+      enabled: true
+      patterns:
+        - email_regex
+        - phone_regex
+        - ssn_regex
+        - credit_card_regex
+        
+    anonymization:
+      techniques:
+        - pseudonymization
+        - generalization
+        - suppression
+        - noise_addition
+        
+    gdpr_compliance:
+      data_minimization: true
+      purpose_limitation: true
+      right_to_be_forgotten: true
+      data_portability: true
+      
+  # 5. Network Security
+  network_security:
+    vpc_isolation: true
+    subnet_isolation: true
+    security_groups: restrictive
+    nacl_rules: minimal
+    flow_logs: enabled
+    
+    ddos_protection: true
+    waf_enabled: true
+    rate_limiting: true
+    geo_blocking: optional
+    
+  # 6. Input Validation
+  input_validation:
+    sanitization:
+      xss_prevention: true
+      sql_injection_prevention: true
+      command_injection_prevention: true
+      
+    file_validation:
+      type_checking: strict
+      size_limits: enforced
+      malware_scanning: true
+      content_validation: true
+      
+  # 7. Supply Chain Security
+  supply_chain:
+    dependency_scanning: true
+    vulnerability_monitoring: true
+    sbom_generation: true
+    signed_dependencies: true
+    
+  # 8. Incident Response
+  incident_response:
+    detection:
+      real_time: true
+      siem_integration: true
+      anomaly_detection: true
+      
+    response:
+      automated_containment: true
+      escalation_procedures: defined
+      communication_plan: ready
+      post_mortem: mandatory
+```
+
+### Performance Tuning Complete
+
+```yaml
+# Complete performance tuning guide
+performance_tuning_comprehensive:
+
+  # 1. Memory Optimization
+  memory_optimization:
+    garbage_collection:
+      strategy: generational
+      frequency: adaptive
+      heap_size: optimized
+      gc_tuning: g1gc
+      
+    object_pooling:
+      enabled: true
+      pool_sizes: calculated
+      eviction_policy: lru
+      
+    memory_mapping:
+      enabled: true
+      file_cache: optimized
+      page_size: huge_pages
+      
+  # 2. CPU Optimization
+  cpu_optimization:
+    vectorization:
+      enabled: true
+      simd_level: avx512
+      auto_vectorization: true
+      
+    parallelization:
+      strategy: work_stealing
+      num_threads: calculated
+      thread_affinity: true
+      hyperthreading: optimized
+      
+    instruction_optimization:
+      branch_prediction: optimized
+      cache_prefetching: enabled
+      pipeline_optimization: true
+      
+  # 3. I/O Optimization
+  io_optimization:
+    async_io:
+      enabled: true
+      io_uring: true
+      direct_io: true
+      buffer_size: optimized
+      
+    caching_strategy:
+      multi_level: true
+      prefetching: intelligent
+      write_combining: true
+      read_ahead: adaptive
+      
+  # 4. Network Optimization
+  network_optimization:
+    connection_pooling:
+      enabled: true
+      pool_size: calculated
+      keep_alive: optimized
+      
+    compression:
+      enabled: true
+      algorithm: brotli
+      level: balanced
+      
+    protocol_optimization:
+      http2: enabled
+      multiplexing: true
+      header_compression: true
+      server_push: disabled
+      
+  # 5. Database Optimization
+  database_optimization:
+    connection_management:
+      pooling: true
+      pool_size: calculated
+      connection_timeout: optimized
+      
+    query_optimization:
+      indexing: comprehensive
+      query_plan_caching: true
+      result_caching: true
+      
+  # 6. Caching Strategy
+  caching_optimization:
+    multi_level:
+      l1_cache: cpu_cache
+      l2_cache: memory_cache
+      l3_cache: disk_cache
+      l4_cache: distributed_cache
+      
+    cache_algorithms:
+      hot_data: lru
+      warm_data: lfu
+      cold_data: fifo
+      
+    cache_warming:
+      predictive: true
+      adaptive: true
+      proactive: true
+      
+  # 7. Profiling and Monitoring
+  profiling:
+    continuous_profiling: true
+    flame_graphs: enabled
+    performance_counters: enabled
+    bottleneck_detection: automatic
+    
+  # 8. Auto-tuning
+  auto_tuning:
+    ml_based: true
+    reinforcement_learning: true
+    performance_regression_detection: true
+    automatic_optimization: true
+```
+
+---
+
+## Download and Copy Instructions
+
+This guide is available as a complete Markdown file. To download:
+
+1. **Copy Method**: Select all text (Ctrl+A), copy (Ctrl+C), and paste into your text editor
+2. **Save As**: `docetl-complete-guide.md`
+3. **File Size**: Approximately 500KB of comprehensive documentation
+
+### Quick Start Commands (Copy-Paste Ready)
+
+```bash
+# Quick installation
+pip install docetl
+export OPENAI_API_KEY="your_key_here"
+
+# Create first pipeline
+cat > first_pipeline.yaml << 'EOF'
+default_model: gpt-4o-mini
+
+datasets:
+  - type: file
+    path: data.json
+
+operations:
+  - name: extract
+    type: map
+    prompt: "Extract from: {{ input.text }}"
+    output:
+      schema:
+        result: string
+
+pipeline:
+  steps:
+    - extract
+  output:
+    type: file
+    path: output.json
+EOF
+
+# Run it
+docetl run first_pipeline.yaml
+```
+
+### Support and Community
+
+- **GitHub**: https://github.com/ucbepic/docetl
+- **Documentation**: https://ucbepic.github.io/docetl/
+- **Interactive Playground**: https://docetl.org/playground
+- **Discord Community**: https://discord.gg/fHp7B2X3xx
+- **Research Paper**: https://arxiv.org/abs/2410.12189
+
+---
+

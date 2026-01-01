@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine, Column, Integer, String, Text, DateTime, Float
+from sqlalchemy import create_engine, Column, Integer, String, Text, DateTime, Float, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 import os
 from datetime import datetime
@@ -18,11 +18,16 @@ class Document(Base):
     __tablename__ = "documents"
     
     id = Column(Integer, primary_key=True, index=True)
+    document_id = Column(String, unique=True, index=True)
     filename = Column(String, index=True)
-    content = Column(Text)
+    file_path = Column(String)
+    file_size = Column(Integer)
     file_type = Column(String)  # pdf, docx, etc.
-    uploaded_at = Column(DateTime, default=datetime.utcnow)
+    content = Column(Text)
     status = Column(String, default="pending")  # pending, processing, completed, failed
+    uploaded_at = Column(DateTime, default=datetime.utcnow)
+    processing_started_at = Column(DateTime)
+    processing_completed_at = Column(DateTime)
 
 class ResearchData(Base):
     __tablename__ = "research_data"

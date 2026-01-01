@@ -195,7 +195,14 @@ db_manager = DatabaseManager()
 
 def get_db():
     """Get database session (compatibility function)"""
-    return db_manager.get_session()
+    if not db_manager.SessionLocal:
+        raise RuntimeError("Database not configured")
+    
+    session = db_manager.SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
 
 def init_db():
     """Initialize database (compatibility function)"""

@@ -1,0 +1,73 @@
+INSTITUTIONAL RESEARCH REPORT
+
+Company: Tesla, Inc. (NASDAQ: TSLA)
+Analyst: Michael Burry, Goldman Sachs
+Date: December 31, 2024
+Report ID: GS-TSLA-2024-1231
+
+EXECUTIVE SUMMARY
+Tesla, Inc. continues to dominate the electric vehicle market while expanding into energy storage and autonomous driving technologies. Our analysis indicates strong growth potential despite increased competition.
+
+INVESTMENT RECOMMENDATION: BUY
+PRICE TARGET: $385 (12-month target)
+RATING: Outperform
+
+KEY HIGHLIGHTS:
+- Revenue growth of 35% YoY to $96.8B in 2024
+- Vehicle deliveries increased 42% to 1.81M units
+- Energy storage deployments up 62% to 14.7 GWh
+- Autonomous driving progress with FSD beta expansion
+- Strong cash generation with $15.2B free cash flow
+
+INVESTMENT THESIS:
+1. Market leader in premium electric vehicles with 18% global market share
+2. Vertical integration providing cost advantages and quality control
+3. Expanding energy storage business creating new revenue streams
+4. Autonomous driving technology offering significant value potential
+5. Strong brand recognition and customer loyalty in premium EV segment
+
+RISK FACTORS:
+- Intensifying competition from traditional automakers entering EV space
+- Regulatory changes affecting autonomous driving development
+- Supply chain disruptions impacting production capacity
+- Economic downturn reducing consumer demand for premium vehicles
+- Key person dependency on Elon Musk's leadership
+
+VALUATION ANALYSIS:
+Trading at 28x EV/EBITDA vs automotive peers at 12x
+DCF valuation suggests 45% upside to current price
+Sum-of-the-parts valuation: $385 per share
+
+FINANCIAL METRICS:
+- Revenue: $96.8B (2024E)
+- EBITDA: $18.2B (2024E)
+- Free Cash Flow: $15.2B (2024E)
+- Gross Margin: 25.8% (2024E)
+- ROE: 19.4% (2024E)
+
+COMPETITIVE POSITIONING:
+Tesla maintains leading position in premium EV market despite increased competition from Ford, GM, Volkswagen, and Chinese manufacturers. Key advantages include:
+
+- Superior battery technology and manufacturing efficiency
+- Extensive Supercharger network providing competitive moat
+- Over-the-air software updates enhancing vehicle functionality
+- Direct-to-consumer sales model improving margins
+
+REGULATORY ENVIRONMENT:
+- IRA tax credits supporting EV adoption ($7,500 per vehicle)
+- California ZEV mandate driving EV market growth
+- EU emissions standards accelerating EV transition
+- China EV subsidies supporting market expansion
+
+ESG CONSIDERATIONS:
+- Leadership in sustainable transportation reducing carbon emissions
+- Strong governance practices with independent board members
+- Employee satisfaction scores above industry average
+- Commitment to renewable energy in operations
+
+CONCLUSION:
+We maintain our BUY rating on Tesla with a $385 price target, representing 45% upside from current levels. The company's leadership in electric vehicles, expanding energy business, and autonomous driving capabilities position it well for continued growth despite near-term challenges.
+
+CONFIDENCE LEVEL: 0.82
+
+DISCLOSURE: Goldman Sachs has received compensation for investment banking services from Tesla in the past 12 months.

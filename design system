@@ -1,0 +1,186 @@
+---
+
+# 🧭 Brand Positioning (Condensed)
+
+**Brand Archetype:**
+
+> **The Analyst / The Authority**
+
+**Comparable Feel:**
+Bloomberg • FactSet • BlackRock Aladdin • Palantir (financial side)
+
+**Core Attributes:**
+
+* Trustworthy
+* Serious
+* Fast
+* Precise
+* Compliance-first
+
+This means:
+
+* Muted base colors
+* High contrast for readability
+* Color used for *meaning*, not decoration
+* Red/Amber/Green reserved strictly for signals
+
+---
+
+# 🎨 Core Brand Color Palette (5 Colors)
+
+This palette is optimized for:
+
+* Dense data tables
+* Long reading sessions
+* Accessibility (WCAG AA+)
+* Institutional expectations
+
+## **Primary Institutional Palette**
+
+| Role                | Color Name         | Hex       | Usage                           |
+| ------------------- | ------------------ | --------- | ------------------------------- |
+| **Primary**         | Institutional Blue | `#1E40AF` | Primary actions, links, headers |
+| **Secondary**       | Slate Graphite     | `#374151` | Body text, UI chrome            |
+| **Background**      | Porcelain White    | `#F9FAFB` | App background                  |
+| **Positive Signal** | Signal Green       | `#059669` | Positive sentiment, success     |
+| **Negative Signal** | Alert Red          | `#DC2626` | Risk, alerts, critical warnings |
+
+### Why this works
+
+* Blue anchors trust and authority
+* Gray reduces eye fatigue at scale
+* White keeps density readable
+* Red/Green are *semantic*, not decorative
+
+---
+
+## 🎨 Supporting Neutral Scale (System Colors)
+
+These are essential for tables, borders, hover states, and skeleton loaders.
+
+```text
+Neutral-900  #111827  (Primary text)
+Neutral-700  #374151  (Secondary text)
+Neutral-500  #6B7280  (Metadata)
+Neutral-300  #D1D5DB  (Borders)
+Neutral-200  #E5E7EB  (Dividers)
+Neutral-100  #F3F4F6  (Hover states)
+```
+
+---
+
+## 🚦 Sentiment & Risk System (Strict Rules)
+
+This is critical for institutional trust.
+
+| Meaning           | Color        | Hex       |
+| ----------------- | ------------ | --------- |
+| **Positive**      | Signal Green | `#059669` |
+| **Neutral**       | Signal Amber | `#D97706` |
+| **Negative**      | Alert Red    | `#DC2626` |
+| **Informational** | Signal Blue  | `#2563EB` |
+
+**Rules:**
+
+* ❌ Never use red/green for decoration
+* ✅ Only use for sentiment, risk, valuation, alerts
+* ❌ No gradients for risk
+* ✅ Solid fills only
+
+---
+
+# 🧩 Component Color Mapping (What You Liked in the UI)
+
+Based on the screenshot you shared 👇
+Here’s how to formalize it:
+
+### **Top Navigation**
+
+* Background: `#FFFFFF`
+* Divider: `#E5E7EB`
+* Active Tab: `#1E40AF`
+* Inactive Tab: `#6B7280`
+
+### **Cards**
+
+* Background: `#FFFFFF`
+* Border: `#E5E7EB`
+* Shadow: `0 1px 2px rgba(0,0,0,0.04)`
+
+### **Tables**
+
+* Header Background: `#F3F4F6`
+* Row Hover: `#F9FAFB`
+* Selected Row: `#EFF6FF`
+* Grid Lines: `#E5E7EB`
+
+---
+
+# ✍️ Typography System
+
+### **Primary Typeface**
+
+**Inter**
+
+* Headers: 500–600
+* Body: 400
+* UI Labels: 500
+
+### **Secondary Typeface**
+
+**Roboto**
+
+* Long-form reading
+* Paragraph-heavy document summaries
+
+### **Data / Metrics**
+
+**JetBrains Mono**
+
+* Financial figures
+* Confidence scores
+* Model outputs
+
+```css
+--font-header: "Inter", system-ui;
+--font-body: "Roboto", system-ui;
+--font-mono: "JetBrains Mono", monospace;
+```
+
+---
+
+# 📐 Spacing & Density (Institutional Standard)
+
+| Token     | Value |
+| --------- | ----- |
+| Base Unit | 4px   |
+| XS        | 8px   |
+| SM        | 12px  |
+| MD        | 16px  |
+| LG        | 24px  |
+| XL        | 32px  |
+
+This supports:
+
+* Dense tables without clutter
+* Touch targets on tablet
+* Visual hierarchy for execs
+
+---
+
+# 🖼️ Brand Palette Visual (DALL·E-3)
+
+I will generate a **clean institutional palette strip** with:
+
+* 5 vertical color swatches
+* Hex code labels
+* Minimal white background
+* No gradients, no text beyond hex
+
+**Prompt style (example):**
+
+> “Minimalist institutional UI color palette, five vertical swatches only, colors: #1E40AF, #374151, #F9FAFB, #059669, #DC2626, clean white background, modern fintech style, flat design, no icons”
+
+This will match the example you referenced.
+
+---

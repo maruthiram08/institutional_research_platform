@@ -1,0 +1,117 @@
+
+DocETL is an AI-powered document processing framework from UC Berkeley that's specifically designed for complex document analysis tasks like yours.
+Key Benefits for Your Use Case:
+1.  AI-Powered Document Processing: DocETL uses LLMs to extract structured information from unstructured documents (PDFs, reports, magazines)
+2.  Declarative YAML Interface: You can define your processing pipeline using simple YAML configuration files without complex coding
+3.  Entity Resolution: Built-in capabilities to resolve and consolidate mentions of the same stock across different documents
+4.  Automatic Optimization: Uses AI agents to automatically optimize your pipelines for maximum accuracy
+5.  Scalable Processing: Handles large documents and batches efficiently with built-in chunking and parallelization
+Recommended Architecture for Your Stock Research Tool:
+Your Input Documents (PDFs, reports, magazines)
+↓
+DocETL Processing Pipeline
+↓
+Structured Stock Data (JSON/CSV)
+↓
+Your Database/Storage Layer
+↓
+REST API Layer
+↓
+External Applications
+Sample DocETL Pipeline for Stock Research:
+Here's how your YAML pipeline might look:
+datasets:
+stock_documents:
+type: file
+path: "stock_reports.json"
+parsing_tools:
+- input_key: file_path
+function: pdf_to_text
+output_key: content
+operations:
+extract_stock_mentions:
+type: map
+optimize: true
+prompt: |
+Analyze this financial document and extract all stock mentions.
+For each stock mentioned, provide:
+- Stock symbol (if available)
+- Company name
+- Mention context (buy/sell/hold recommendation)
+- Confidence score (0-1)
+  Document: {{ input.content }}
+output:
+  schema:
+    stocks:
+      type: list
+      items:
+        type: object
+        properties:
+          symbol: string
+          company_name: string
+          context: string
+          confidence: number
+
+resolve_stock_entities:
+type: resolve
+optimize: true
+compare_prompt: |
+Are these two stock mentions referring to the same company?
+Mention 1: {{ input1.company_name }} ({{ input1.symbol }})
+Mention 2: {{ input2.company_name }} ({{ input2.symbol }})
+  Consider: company names, stock symbols, context
+output:
+  schema:
+    resolved_stock: string
+
+categorize_by_sector:
+type: map
+prompt: |
+Given this stock information, categorize it by sector and industry:
+{{ input.resolved_stock }}
+  Provide:
+  - Sector (Technology, Healthcare, Finance, etc.)
+  - Industry
+  - Market cap category (Large-cap, Mid-cap, Small-cap)
+output:
+  schema:
+    sector: string
+    industry: string
+    market_cap_category: string
+
+pipeline:
+steps:
+- name: process_documents
+input: stock_documents
+operations:
+- extract_stock_mentions
+- unnest_stocks
+- resolve_stock_entities
+- categorize_by_sector
+output:
+type: file
+path: "structured_stock_data.json"
+Implementation Steps:
+1.  Document Ingestion: Set up a system to convert your PDFs/reports to text (DocETL supports parsing tools)
+2.  Data Storage: Store the structured output in a database (PostgreSQL, MongoDB, etc.)
+3.  API Layer: Build a REST API wrapper around your database
+4.  External Access: External apps can query your API for organized stock research data
+Key Features You'd Get:
+•  Automatic Stock Identification: AI extracts stock symbols, company names, and contexts
+•  Entity Resolution: Consolidates different mentions of the same stock (e.g., "AAPL", "Apple Inc.", "Apple")
+•  Categorization: Automatically categorizes by sector, industry, market cap
+•  Recommendation Extraction: Identifies buy/sell/hold recommendations and price targets
+•  Confidence Scoring: AI provides confidence levels for extracted information
+•  Scalability: Handles large volumes of documents efficiently
+API Integration:
+While DocETL focuses on document processing, you'll need to build a separate API layer. The workflow would be:
+5.  DocETL processes documents → outputs structured JSON
+6.  Your backend stores this data in a database
+7.  You build a REST API to serve this data to external applications
+Getting Started:
+8.  Install DocETL: pip install docetl
+9.  Set up OpenAI API key (it works best with GPT models)
+10.  Create your YAML pipeline configuration
+11.  Test with a small sample of documents
+12.  Scale up and integrate with your API layer
+
