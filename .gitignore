@@ -23,6 +23,7 @@ MANIFEST
 
 # Virtual Environment
 venv/
+venv-3.12/
 env/
 ENV/
 
@@ -99,3 +100,16 @@ secrets/
 # Temporary files
 *.tmp
 *.temp
+
+# Frontend build artifacts
+frontend/node_modules/
+frontend/.next/
+frontend/dist/
+frontend/build/
+
+# Backend node_modules (if any)
+node_modules/
+
+# Files to exclude from git
+samplereports/*.pdf
+get-pip.py
